@@ -1,4 +1,14 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCRABBLE EN ESPAÑOL • Edición Clásica</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -6,7 +16,207 @@
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
     <style>
-<!-- ... existing code ... -->
+        :root {
+            --wood-light: #f6e3ba;
+            --wood-mid: #e6c68a;
+            --wood-dark: #b68949;
+            --board-bg: #153427;
+            --felt-bg: #0f291e;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #1d4635 0%, #0c2118 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-tile {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Tablero Responsivo 15x15 */
+        .scrabble-board {
+            display: grid;
+            grid-template-columns: repeat(15, minmax(0, 1fr));
+            grid-template-rows: repeat(15, minmax(0, 1fr));
+            gap: 2px;
+            background-color: #0b1f16;
+            border: 5px solid #5c3a1d;
+            border-radius: 10px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(0,0,0,0.8);
+            width: min(94vw, 570px);
+            height: min(94vw, 570px);
+            padding: 3px;
+        }
+
+        .board-cell {
+            position: relative;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(7px, 1.45vw, 10px);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            text-align: center;
+            line-height: 1;
+            transition: transform 0.1s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+
+        .board-cell:hover {
+            filter: brightness(1.12);
+        }
+
+        .cell-normal { background-color: #d8d2c1; color: #57534e; }
+        .cell-tw { background-color: #dc2626; color: #fef2f2; }
+        .cell-dw { background-color: #f472b6; color: #831843; }
+        .cell-tl { background-color: #0284c7; color: #f0f9ff; }
+        .cell-dl { background-color: #7dd3fc; color: #0c4a6e; }
+        .cell-center { background-color: #f43f5e; color: #fff1f2; font-size: clamp(11px, 2.2vw, 16px); }
+
+        /* Ficha de Madera Realista */
+        .tile {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #fbf0d9 0%, #ebd09e 100%);
+            border-radius: 5px;
+            box-shadow:
+                0 2px 0 #9c6f34,
+                0 3px 5px rgba(0,0,0,0.4),
+                inset 0 1px 1px rgba(255,255,255,0.9);
+            color: #1c1917;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+            cursor: grab;
+        }
+
+        .tile:active {
+            cursor: grabbing;
+        }
+
+        .tile-letter {
+            font-size: clamp(13px, 3.1vw, 21px);
+            line-height: 1;
+            transform: translate(-1px, -1px);
+        }
+
+        .tile-score {
+            position: absolute;
+            bottom: 1.5px;
+            right: 2.5px;
+            font-size: clamp(7px, 1.3vw, 9.5px);
+            font-weight: 700;
+            color: #44403c;
+            line-height: 1;
+        }
+
+        /* Ficha colocada temporalmente en el turno actual */
+        .tile-temp {
+            background: linear-gradient(145deg, #fef08a 0%, #facc15 100%);
+            box-shadow:
+                0 2px 0 #a16207,
+                0 0 10px rgba(250, 204, 21, 0.65),
+                inset 0 1px 1px rgba(255,255,255,0.9);
+            animation: popIn 0.18s ease-out;
+        }
+
+        /* Última palabra jugada por el oponente */
+        .tile-last-move {
+            box-shadow:
+                0 2px 0 #9c6f34,
+                0 0 0 2px #34d399;
+        }
+
+        /* Comodín en blanco */
+        .tile-blank .tile-letter {
+            color: #b45309;
+            text-decoration: underline dotted #d97706;
+        }
+
+        /* Ficha dentro del Atril */
+        .rack-tile {
+            width: clamp(38px, 10.5vw, 48px);
+            height: clamp(42px, 11.5vw, 52px);
+            border-radius: 7px;
+            box-shadow:
+                0 4px 0 #8c6028,
+                0 6px 10px rgba(0,0,0,0.45),
+                inset 0 1.5px 1px rgba(255,255,255,0.95);
+        }
+
+        .rack-tile .tile-letter {
+            font-size: clamp(20px, 4.8vw, 26px);
+        }
+
+        .rack-tile .tile-score {
+            bottom: 3px;
+            right: 4px;
+            font-size: 11px;
+        }
+
+        .rack-tile.selected {
+            transform: translateY(-9px) scale(1.06);
+            box-shadow:
+                0 10px 0 #8c6028,
+                0 14px 20px rgba(250, 204, 21, 0.45),
+                0 0 0 2.5px #facc15;
+        }
+
+        .rack-tile.exchange-selected {
+            transform: translateY(-7px);
+            box-shadow:
+                0 8px 0 #991b1b,
+                0 0 0 2.5px #f87171;
+            background: linear-gradient(145deg, #fee2e2 0%, #fca5a5 100%);
+        }
+
+        /* Soporte físico de madera del atril */
+        .wooden-rack {
+            background: linear-gradient(180deg, #7c4d25 0%, #523014 100%);
+            border-top: 3px solid #9e6738;
+            border-bottom: 5px solid #331c0a;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.55);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen">
+
+    <!-- ================= BARRA SUPERIOR ================= -->
+    <header class="w-full bg-black/30 backdrop-blur-md border-b border-white/10 px-4 py-2.5 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-200 to-amber-500 text-stone-900 font-tile font-bold text-xl flex items-center justify-center shadow-md border-b-2 border-amber-700">
+                    S
+                </div>
+                <div>
+                    <h1 class="font-tile font-bold text-lg sm:text-xl tracking-wide text-amber-100 leading-none">
+                        SCRABBLE <span class="text-amber-400 text-xs sm:text-sm font-semibold">ESPAÑOL</span>
+                    </h1>
+                    <p id="mode-subtitle" class="text-[11px] text-emerald-300/80">Jugador vs Bot IA (Medio)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Indicador de fichas en bolsa -->
                 <div class="flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-700/50 px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-100" title="Fichas restantes en la bolsa">
                     <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -21,7 +231,160 @@
                 </button>
 
                 <!-- Toggle Modo Libre / Diccionario RAE -->
-<!-- ... existing code ... -->
+                <button id="btn-dict-mode" onclick="toggleFreeMode()" class="flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/50 px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-100 transition" title="Alternar entre validación con la API de la RAE o Modo Libre">
+                    <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span id="dict-mode-label" class="hidden sm:inline">RAE Online</span>
+                </button>
+
+                <!-- Sonido -->
+                <button id="btn-sound" onclick="toggleSound()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 transition" title="Activar/Desactivar sonido">
+                    <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Ayuda / Reglas -->
+                <button onclick="openModal('rules-modal')" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 transition" title="Reglas y Puntuación">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Nueva Partida -->
+                <button onclick="openModal('setup-modal')" class="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs px-3 py-2 rounded-full shadow transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Nueva</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= ÁREA PRINCIPAL DE JUEGO ================= -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-3 sm:py-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+
+        <!-- COLUMNA IZQUIERDA (Desktop): Marcadores y Leyenda -->
+        <aside class="w-full max-w-[570px] lg:w-64 flex flex-col gap-3 order-1">
+            <!-- Tarjetas de Jugadores -->
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+                <!-- Jugador 1 -->
+                <div id="player0-card" class="p-3 rounded-2xl bg-emerald-950/75 border-2 border-amber-400 shadow-lg transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" id="p0-indicator"></span>
+                            <span id="p0-name" class="font-bold text-sm text-white truncate">Jugador 1</span>
+                        </div>
+                        <span id="p0-rack-count" class="text-[11px] bg-white/10 px-2 py-0.5 rounded-full text-emerald-200 shrink-0">7 fichas</span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span class="text-xs text-emerald-300/70">Puntos</span>
+                        <span id="p0-score" class="font-tile text-2xl sm:text-3xl font-bold text-amber-300">0</span>
+                    </div>
+                </div>
+
+                <!-- Jugador 2 / Bot -->
+                <div id="player1-card" class="p-3 rounded-2xl bg-black/30 border-2 border-white/10 transition-all">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-transparent shrink-0" id="p1-indicator"></span>
+                            <span id="p1-name" class="font-bold text-sm text-emerald-100 truncate">Bot IA</span>
+                        </div>
+                        <span id="p1-rack-count" class="text-[11px] bg-white/10 px-2 py-0.5 rounded-full text-emerald-200 shrink-0">7 fichas</span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span class="text-xs text-emerald-300/70">Puntos</span>
+                        <span id="p1-score" class="font-tile text-2xl sm:text-3xl font-bold text-emerald-100">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Banner de Mensaje / Estado -->
+            <div id="status-toast" class="p-3 rounded-xl bg-black/40 border border-white/10 text-xs sm:text-sm text-emerald-100 flex items-center gap-2.5 min-h-[48px]">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <span id="status-text">Coloca tu primera palabra pasando por la estrella central ★.</span>
+            </div>
+
+            <!-- Leyenda de Multiplicadores (Visible en Desktop) -->
+            <div class="hidden lg:block p-3.5 rounded-2xl bg-black/25 border border-white/10 text-xs space-y-2">
+                <p class="font-bold text-amber-200/90 uppercase tracking-wider text-[10px]">Casillas Especiales</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex items-center gap-2"><span class="w-5 h-5 rounded bg-red-600 text-[9px] font-bold flex items-center justify-center">TP</span><span>Triple Palabra</span></div>
+                    <div class="flex items-center gap-2"><span class="w-5 h-5 rounded bg-pink-400 text-pink-950 text-[9px] font-bold flex items-center justify-center">DP</span><span>Doble Palabra</span></div>
+                    <div class="flex items-center gap-2"><span class="w-5 h-5 rounded bg-sky-600 text-[9px] font-bold flex items-center justify-center">TL</span><span>Triple Letra</span></div>
+                    <div class="flex items-center gap-2"><span class="w-5 h-5 rounded bg-sky-300 text-sky-950 text-[9px] font-bold flex items-center justify-center">DL</span><span>Doble Letra</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: Tablero + Atril + Controles -->
+        <section class="flex flex-col items-center gap-3 order-2">
+            <!-- Tablero 15x15 -->
+            <div id="board" class="scrabble-board" aria-label="Tablero de Scrabble 15 por 15"></div>
+
+            <!-- Vista previa de puntos de la jugada actual -->
+            <div class="w-full max-w-[570px] flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/35 border border-white/10 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="text-emerald-300/80">Jugada actual:</span>
+                    <span id="live-words-preview" class="font-bold text-amber-200 tracking-wide">—</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-emerald-300/80">Puntos:</span>
+                    <span id="live-score-preview" class="font-tile font-bold text-base text-amber-400">0</span>
+                </div>
+            </div>
+
+            <!-- Atril del Jugador -->
+            <div class="w-full max-w-[570px] flex flex-col items-center gap-2">
+                <div id="rack-container" class="wooden-rack w-full py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[68px]">
+                    <!-- Fichas generadas por JS -->
+                </div>
+
+                <!-- Botonera de Acciones -->
+                <div class="w-full grid grid-cols-4 gap-2">
+                    <button id="btn-recall" onclick="recallTiles()" class="py-2.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-40" title="Devolver fichas al atril">
+                        <i data-lucide="arrow-down-to-line" class="w-4 h-4 text-amber-300"></i>
+                        <span>Recoger</span>
+                    </button>
+
+                    <button id="btn-shuffle" onclick="shuffleRack()" class="py-2.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition" title="Mezclar fichas del atril">
+                        <i data-lucide="shuffle" class="w-4 h-4 text-sky-300"></i>
+                        <span>Mezclar</span>
+                    </button>
+
+                    <button id="btn-exchange" onclick="toggleExchangeMode()" class="py-2.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition" title="Cambiar fichas seleccionadas o pasar turno">
+                        <i data-lucide="repeat" class="w-4 h-4 text-rose-300"></i>
+                        <span id="btn-exchange-label">Cambiar/Pasar</span>
+                    </button>
+
+                    <button id="btn-play" onclick="submitMove()" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-95 text-stone-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 transition disabled:opacity-40">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span id="btn-play-label">Jugar</span>
+                    </button>
+                </div>
+
+                <!-- Barra Contextual de Modo Intercambio -->
+                <div id="exchange-bar" class="hidden w-full p-2.5 rounded-xl bg-rose-950/90 border border-rose-500/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-rose-100">Toca las fichas que deseas cambiar (o ninguna para <strong>Pasar turno</strong>):</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleExchangeMode()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold">Cancelar</button>
+                        <button onclick="confirmExchangeOrPass()" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA (Desktop): Historial de Jugadas -->
+        <aside class="w-full max-w-[570px] lg:w-64 flex flex-col gap-3 order-3">
+            <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10 flex flex-col h-56 lg:h-[475px]">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-200/90 flex items-center gap-1.5">
+                        <i data-lucide="scroll-text" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Historial de Jugadas
+                    </h2>
+                    <span id="turn-counter" class="text-[11px] text-emerald-300/70">Turno 1</span>
+                </div>
+                <div id="move-history" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+                    <p class="text-emerald-200/50 italic text-center py-6">Aún no se han jugado palabras.</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
     <!-- ================= MODAL CONFIGURACIÓN DE NUEVA PARTIDA ================= -->
     <div id="setup-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#18382b] border border-emerald-700/60 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 my-auto">
@@ -159,7 +522,70 @@
     </div>
 
     <!-- ================= MODAL SELECCIÓN DE LETRA PARA COMODÍN ================= -->
-<!-- ... existing code ... -->
+    <div id="blank-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#18382b] border border-amber-400/60 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="text-center">
+                <h3 class="font-tile text-xl font-bold text-amber-300">Comodín en Blanco (0 pts)</h3>
+                <p class="text-xs text-emerald-200/80 mt-0.5">Elige qué letra representará esta ficha en el tablero</p>
+            </div>
+            <div id="blank-letters-grid" class="grid grid-cols-7 gap-1.5">
+                <!-- Botones A-Z + Ñ generados por JS -->
+            </div>
+            <button onclick="cancelBlankSelection()" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL CAMBIO DE TURNO (2 JUGADORES LOCAL) ================= -->
+    <div id="handoff-modal" class="hidden fixed inset-0 z-50 bg-[#0b1f16]/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#18382b] border border-emerald-600/60 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="w-14 h-14 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center mx-auto text-amber-300">
+                <i data-lucide="eye-off" class="w-7 h-7"></i>
+            </div>
+            <h3 class="font-tile text-2xl font-bold text-white">Turno de <span id="handoff-player-name" class="text-amber-300">Jugador 2</span></h3>
+            <p class="text-xs text-emerald-200/80">Pasa el dispositivo al siguiente jugador para que no vea tus fichas.</p>
+            <button onclick="closeModal('handoff-modal')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm shadow-lg">
+                Mostrar mis fichas
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL REGLAS Y DISTRIBUCIÓN DE FICHAS ================= -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#18382b] border border-emerald-700/60 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="font-tile text-xl font-bold text-amber-300">Reglas y Fichas (Español)</h3>
+                <button onclick="closeModal('rules-modal')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs text-emerald-100/90 leading-relaxed">
+                <p><strong>1. Primera Jugada:</strong> Debe formar una palabra de al menos 2 letras pasando por la casilla central <strong>★</strong> (Doble Palabra).</p>
+                <p><strong>2. Conexión:</strong> Todas las jugadas siguientes deben conectarse con al menos una ficha ya existente en el tablero y formar palabras válidas en horizontal o vertical.</p>
+                <p><strong>3. Validación RAE en Vivo:</strong> Cada palabra jugada se consulta automáticamente contra la <strong>API oficial de la RAE</strong> (y muestra su definición). Si no tienes conexión o quieres jugar nombres propios, activa <strong>Modo Libre</strong> en la barra superior.</p>
+                <p><strong>4. Salas Online con Código:</strong> En <em>Nueva Partida → Sala Online</em> puedes crear una sala privada y compartir el código o enlace directo para jugar en tiempo real desde otro dispositivo.</p>
+                <p><strong>5. Bono Scrabble (+50 pts):</strong> Si utilizas las <strong>7 fichas</strong> de tu atril en un solo turno, recibes 50 puntos adicionales.</p>
+                <div class="pt-2">
+                    <p class="font-bold text-amber-200 mb-2">Distribución oficial de las 100 fichas:</p>
+                    <div id="tile-distribution-list" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5 text-[11px]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL FIN DE PARTIDA ================= -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#18382b] border-2 border-amber-400 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl space-y-5">
+            <div class="w-16 h-16 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center mx-auto text-amber-300">
+                <i data-lucide="trophy" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <p class="text-xs uppercase tracking-widest text-amber-300 font-bold">¡Partida Finalizada!</p>
+                <h2 id="winner-headline" class="font-tile text-3xl font-bold text-white mt-1">¡Gana Jugador 1!</h2>
+                <p id="gameover-reason" class="text-xs text-emerald-200/80 mt-1">Se agotaron las fichas de la bolsa.</p>
+            </div>
+
             <div class="grid grid-cols-2 gap-3 bg-black/30 p-4 rounded-2xl border border-white/10">
                 <div>
                     <p id="final-name-0" class="text-xs text-emerald-200">Jugador 1</p>
@@ -183,7 +609,268 @@
     </div>
 
     <!-- ================= LÓGICA COMPLETA DEL JUEGO ================= -->
-<!-- ... existing code ... -->
+    <script>
+        // ================= 1. CONFIGURACIÓN DEL TABLERO Y FICHAS ESPAÑOL =================
+        const BOARD_SIZE = 15;
+
+        // Mapa oficial de casillas especiales 15x15
+        // TW = Triple Palabra, DW = Doble Palabra, TL = Triple Letra, DL = Doble Letra, ★ = Centro (DW)
+        const SPECIAL_SQUARES = (() => {
+            const grid = Array.from({ length: 15 }, () => Array(15).fill(''));
+            const setSymmetric = (r, c, type) => {
+                const coords = [
+                    [r, c], [r, 14 - c], [14 - r, c], [14 - r, 14 - c],
+                    [c, r], [c, 14 - r], [14 - c, r], [14 - c, 14 - r]
+                ];
+                coords.forEach(([rr, cc]) => { grid[rr][cc] = type; });
+            };
+
+            // Triple Palabra (TW)
+            setSymmetric(0, 0, 'TW');
+            setSymmetric(0, 7, 'TW');
+
+            // Doble Palabra (DW)
+            for (let i = 1; i <= 4; i++) setSymmetric(i, i, 'DW');
+
+            // Triple Letra (TL)
+            setSymmetric(1, 5, 'TL');
+            setSymmetric(5, 5, 'TL');
+
+            // Doble Letra (DL)
+            setSymmetric(0, 3, 'DL');
+            setSymmetric(2, 6, 'DL');
+            setSymmetric(3, 7, 'DL');
+            setSymmetric(6, 6, 'DL');
+
+            // Centro
+            grid[7][7] = '★';
+            return grid;
+        })();
+
+        // Distribución oficial de 100 fichas del Scrabble en Español
+        const TILE_BAG_CONFIG = [
+            { letter: 'A', count: 12, points: 1 },
+            { letter: 'E', count: 12, points: 1 },
+            { letter: 'O', count: 9,  points: 1 },
+            { letter: 'I', count: 6,  points: 1 },
+            { letter: 'S', count: 6,  points: 1 },
+            { letter: 'N', count: 5,  points: 1 },
+            { letter: 'L', count: 4,  points: 1 },
+            { letter: 'R', count: 5,  points: 1 },
+            { letter: 'U', count: 5,  points: 1 },
+            { letter: 'T', count: 4,  points: 1 },
+            { letter: 'D', count: 5,  points: 2 },
+            { letter: 'G', count: 2,  points: 2 },
+            { letter: 'C', count: 4,  points: 3 },
+            { letter: 'B', count: 2,  points: 3 },
+            { letter: 'M', count: 2,  points: 3 },
+            { letter: 'P', count: 2,  points: 3 },
+            { letter: 'H', count: 2,  points: 4 },
+            { letter: 'F', count: 1,  points: 4 },
+            { letter: 'V', count: 1,  points: 4 },
+            { letter: 'Y', count: 1,  points: 4 },
+            { letter: 'Q', count: 1,  points: 5 },
+            { letter: 'J', count: 1,  points: 8 },
+            { letter: 'Ñ', count: 1,  points: 8 },
+            { letter: 'X', count: 1,  points: 8 },
+            { letter: 'Z', count: 1,  points: 10 },
+            { letter: '',  count: 2,  points: 0 } // 2 Comodines en blanco
+        ];
+
+        const ALPHABET_ES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','Ñ','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+        // ================= 2. DICCIONARIO ESPAÑOL (IA + RESPALDO OFFLINE) & API RAE =================
+        const RAW_WORDS = `
+        DE LA EL EN Y A LOS DEL SE LAS POR UN PARA CON NO UNA SU AL LO COMO MAS PERO SUS LE YA O ESTE SI PORQUE ESTA ENTRE CUANDO MUY SIN SOBRE TAMBIEN ME HASTA HAY DONDE QUIEN DESDE TODO NOS DURANTE TODOS UNO LES NI CONTRA OTROS ESE ESO ANTE ELLOS ERES ESTO MI ANTES ALGUNOS QUE UNOS YO OTRO OTRAS OTRA TANTO ESA ESTOS MUCHO QUIENES NADA MUCHOS CUAL POCO ELLA ESTAR ESTAS ALGUNAS ALGO NOSOTROS
+        CASA COSA VIDA TIEMPO DIA AÑO MUNDO HOMBRE MUJER PAIS PARTE LUGAR FORMA CASO MANO HORA PUNTO FIN TIPO MEDIO NOMBRE GRUPO NIVEL AGUA LADO MODO OBRA BASE PASO VALOR VISTA LINEA LEY OBRA SERIE CAMPO MESA LIBRO CARTA CALLE PUERTA TIERRA CIELO MAR SOL LUNA LUZ FUEGO AIRE FLOR ARBOL RIO MONTE VALLE PLAYA ISLA COSTA PUERTO BARCO TREN COCHE AVION VIAJE CAMINO RUTA PASO PUENTE TORRE MURO TECHO SUELO PARED SALA CUARTO CAMA SILLA VASO PLATO TAZA PAN SAL MIEL LECHE VINO CAFE TE SOPA CARNE POLLO PEZ FRUTA UVA PERA MANZANA NARANJA LIMON FRESA QUESO HUEVO ARROZ TRIGO MAIZ
+        AMOR ALMA MENTE VOZ IDEA PAZ FE BIEN MAL ARTE MUSICA DANZA CINE FOTO JUEGO REY REINA PRINCIPE DUQUE CONDE JUEZ MEDICO AUTOR POETA PINTOR ACTOR CANTOR PADRE MADRE HIJO HIJA HERMANO TIO PRIMO NIETO ABUELO AMIGO NOVIO ESPOSO GENTE PUEBLO CIUDAD VILLA ALDEA BARRIO PLAZA PARQUE JARDIN BOSQUE SELVA CAMPO GRANJA
+        PERRO GATO CABALLO VACA TORO OVEJA CERDO GALLO PATO AVE PAJARO AGUILA HALCON BUHO LEON TIGRE OSO LOBO ZORRO MONO RATA RATON RANA SAPO TORTUGA SERPIENTE BALLENA DELFIN TIBURON PULPO ABEJA HORMIGA MOSCA ARAÑA MARIPOSA
+        ROJO AZUL VERDE AMARILLO NEGRO BLANCO GRIS ROSA MORADO MARRON ORO PLATA BRONCE HIERRO ACERO COBRE CRISTAL MADERA PAPEL TELA LANA SEDA CUERO PIEDRA ARENA BARRO POLVO HUMO NUBE LLUVIA NIEVE VIENTO TRUENO RAYO CALOR FRIO
+        GRANDE PEQUEÑO ALTO BAJO LARGO CORTO ANCHO ESTRECHO NUEVO VIEJO JOVEN BUENO MALO RICO POBRE FUERTE DEBIL DURO BLANDO DULCE AMARGO SALADO ACIDO VIVO MUERTO LLENO VACIO LIMPIO SUCIO CLARO OSCURO RAPIDO LENTO FACIL DIFICIL LIBRE SOLO JUNTOS FELIZ TRISTE SERIO LOCO SABIO TONTO
+        SER TENER HACER PODER DECIR IR VER DAR SABER QUERER LLEGAR PASAR DEBER PONER PARECER QUEDAR CREER HABLAR LLEVAR DEJAR SEGUIR ENCONTRAR LLAMAR VENIR PENSAR SALIR VOLVER TOMAR CONOCER VIVIR SENTIR TRATAR MIRAR CONTAR EMPEZAR ESPERAR BUSCAR EXISTIR ENTRAR TRABAJAR ESCRIBIR PERDER PRODUCIR OCURRIR ENTENDER PEDIR RECIBIR RECORDAR TERMINAR PERMITIR APARECER CONSEGUIR COMENZAR SERVIR SACAR NECESITAR MANTENER RESULTAR LEER CAER CAMBIAR PRESENTAR CREAR ABRIR CONSIDERAR OIR ACABAR CONVERTIR GANAR FORMAR TRAER PARTIR MORIR ACEPTAR REALIZAR SUPONER COMPRENDER LOGRAR EXPLICAR PREGUNTAR TOCAR RECONOCER ESTUDIAR ALCANZAR NACER DIRIGIR CORRER UTILIZAR PAGAR AYUDAR GUSTAR JUGAR ESCUCHAR CUMPLIR OFRECER DESCUBRIR LEVANTAR INTENTAR USAR
+        ABRIL MAYO JUNIO JULIO AGOSTO OCTUBRE ENERO FEBRERO MARZO LUNES MARTES JUEVES VIERNES SABADO DOMINGO NORTE SUR ESTE OESTE
+        SALUD SUERTE FUERZA MENTE CUERPO CABEZA CARA OJO NARIZ BOCA DIENTE LENGUA OREJA PELO CUELLO HOMBRO BRAZO CODO DEDO UÑA PECHO ESPALDA PIERNA RODILLA PIE TALON SANGRE HUESO PIEL CORAZON PULMON
+        RELOJ LLAVE BOLSA CAJA SOBRE CARTA LAPIZ PLUMA GOMA REGLA MAPA GLOBO BANDERA ESCUDO ESPADA ARCO FLECHA LANZA CASCO CORONA TRONO ANILLO COLLAR PULSERA RELOJ GAFAS SOMBRERO GORRA CAMISA PANTALON FALDA VESTIDO ABRIGO ZAPATO BOTA GUANTE CINTURON
+        ABRIR ACERO ACTO ADIOS AGUA AGUILA AIRE ALBA ALDEA ALEGRIA ALMA ALTO AMAR AMIGO AMOR ANCHO ANGEL ANILLO ANIMAL AÑO ARBOL ARCO ARENA ARMA ARROZ ARTE ASNO ASTRO ATAR AULA AURA AUTOR AVE AVION AYER AZUL
+        BAILAR BAJO BALON BANCO BAÑO BARBA BARCO BARRO BASE BEBER BESO BICHO BIEN BLANCO BOCA BODA BOLA BOLSA BOMBA BORDE BOSQUE BOTA BOTE BRAZO BREVE BRILLO BRISA BROMA BRUJA BUENO BUHO BUQUE BUSCAR
+        CABALLO CABEZA CABRA CACAO CAFE CAJA CALDO CALLE CALMA CALOR CAMA CAMBIO CAMINO CAMISA CAMPO CANAL CANTO CAÑA CAPA CARA CARGA CARNE CARO CARRO CARTA CASA CASCO CASO CAUSA CAZA CEBRA CEJA CENA CENTRO CERCA CERDO CERO CERRAR CESTA CIEGO CIELO CIEN CINE CINTA CIRCO CITA CIUDAD CLARO CLASE CLAVO CLIMA CLUB COBRE COCHE CODO COGER COLA COLOR COMER COMIDA CONDE COPA CORAL CORONA CORRER CORTE CORTO COSA COSTA CREAR CRECER CREMA CRIAR CRISTAL CRUDO CRUZ CUADRO CUARTO CUATRO CUBO CUELLO CUENTO CUERDA CUERNO CUERO CUERPO CUEVA CUIDAR CULPA CUNA CURA CURSO
+        DAMA DANZA DAÑO DAR DATO DEBER DEBIL DECIR DEDO DEJAR DELFIN DENTRO DERECHA DESEO DIA DIENTE DIOS DISCO DOBLE DOCE DOLOR DOMINGO DONDE DORMIR DOS DRAMA DUCHA DUDA DULCE DURO
+        ECHAR EDAD EFECTO EJEMPLO ELEGIR ELEFANTE ENERO ENOJO ENTRAR ENVIAR EPOCA EQUIPO ERROR ESCALA ESCENA ESCUELA ESPADA ESPALDA ESPEJO ESPERA ESPOSA ESPUMA ESQUINA ESTADO ESTAR ESTRELLA ESTUDIO ETAPA EXITO EXTRA
+        FABRICA FACIL FALDA FALSO FALTA FAMA FAMILIA FAVOR FECHA FELIZ FEO FERIA FIESTA FIGURA FILA FIN FINCA FIRMA FLACO FLECHA FLOR FLOTA FOCO FONDO FORMA FOTO FRASE FRENO FRESA FRIO FRUTA FUEGO FUENTE FUERA FUERTE FUERZA
+        GAFAS GALLINA GALLO GANA GANAR GATO GENTE GESTO GIGANTE GIRAR GLOBO GLORIA GOLPE GORDO GORRA GOTA GOZAR GRACIA GRADO GRANO GRAVE GRIS GRITO GRUPO GUANTE GUARDIA GUERRA GUIA GUIAR GUSTO
+        HABER HABLAR HACER HACHA HADA HALLAR HAMBRE HARINA HASTA HELADO HERIDA HERMANO HEROE HIELO HIERBA HIERRO HIGADO HIJO HILO HIMNO HOJA HOMBRE HOMBRO HONDO HONOR HORA HORNO HOTEL HUECO HUELLA HUESO HUEVO HUIR HUMANO HUMEDO HUMO
+        IDEA IDIOMA IGLESIA IGUAL IMAGEN IMAN IMPERIO INDIO INVIERNO IR ISLA IZQUIERDA
+        JABON JAMON JARDIN JARRA JAULA JEFE JINETE JOVEN JOYA JUEGO JUEZ JUGO JUGUETE JULIO JUNIO JUNTO JURAR JUSTO
+        KILO
+        LABIO LADO LADRILLO LAGO LAGRIMA LANA LANZA LAPIZ LARGO LATA LAVAR LAZO LECHE LEER LEJOS LENGUA LENTO LEON LETRA LEY LIBRE LIBRO LIDER LIMON LIMPIO LINEA LIO LISTA LISTO LLAMA LLAMAR LLANO LLAVE LLEGAR LLENAR LLENO LLEVAR LLORAR LLUVIA LOBO LOCO LODO LOGRO LOMA LOMO LORO LUCHA LUEGO LUGAR LUJO LUNA LUNES LUZ
+        MACHO MADERA MADRE MAGIA MAIZ MALO MAMA MANCHA MANDAR MANGO MANO MANTA MANZANA MAÑANA MAPA MAQUINA MAR MARCA MAREA MARGEN MARIDO MARINA MARTES MARTILLO MASA MATAR MAYO MAYOR MEDIDA MEDIO MEDIR MEJOR MELON MEMORIA MENOR MENOS MENTE MENUDO MESA MES METAL METER METRO MIEDO MIEL MIEMBRO MIL MINA MINUTO MIRAR MISA MISMO MITAD MODA MODO MOJAR MOLDE MOLINO MOMENTO MONEDA MONO MONTE MORAL MORDER MORIR MOSCA MOSTRAR MOTOR MOVER MUCHACHO MUCHO MUELLE MUERTE MUJER MULA MULTA MUNDO MUÑECA MURO MUSEO MUSICA
+        NACER NADA NADAR NARANJA NARIZ NAVE NEGRO NERVIO NEVERA NIDO NIEBLA NIETO NIEVE NIÑO NIVEL NOCHE NOMBRE NORMA NORTE NOTA NOTICIA NUBE NUDO NUEVE NUEVO NUEZ NUMERO NUNCA
+        OBRA OBRERO OCHO OCUPAR OESTE OFICIO OIDO OIR OJO OLA OLER OLIVO OLOR OLVIDO ONDA OPERA ORDEN OREJA ORGANO ORGULLO ORIGEN ORILLA ORO OSO OTOÑO OTRO OVEJA
+        PADRE PAGAR PAIS PAJARO PALABRA PALACIO PALMA PALO PAN PAÑUELO PAPA PAPEL PAR PARED PAREJA PARQUE PARTE PARTIDO PASAR PASEO PASO PASTO PATA PATIO PATO PAUSA PAZ PECHO PEDAZO PEDIR PEGAR PEINE PELICULA PELIGRO PELO PENA PENSAR PEOR PEQUEÑO PERA PERDER PERDON PERLA PERRO PERSONA PESADO PESAR PESCA PESO PEZ PIANO PICAR PICO PIE PIEDRA PIEL PIERNA PIEZA PILA PINO PINTAR PINTURA PIÑA PISO PISTA PLACER PLAN PLANCHA PLANETA PLANTA PLATA PLATO PLAYA PLAZA PLUMA POBRE POCO PODER POEMA POETA POLVO POLLO PONER PORTAL POSIBLE POSTRE POZO PRADO PRECIO PREMIO PRENSA PRESO PRIMO PRINCIPE PRISA PROBAR PROBLEMA PRONTO PROPIO PRUEBA PUEBLO PUENTE PUERTA PUERTO PUESTO PULPO PULSO PUNTA PUNTO PUÑO PURO
+        QUEBRAR QUEDAR QUEJA QUEMAR QUERER QUESO QUIEN QUIETO QUINTO QUITAR
+        RABIA RADIO RAIZ RAMA RANA RAPIDO RARO RATO RATON RAYO RAZA RAZON REAL REBAÑO RECETA RECIBIR RECREO RED REGALO REGLA REINA REINO REIR REJA RELOJ REMO RENTA REPOSO RESTO RETO REY RICO RIESGO RINCON RIO RISA RITMO ROBLE ROCA RODILLA ROJO ROLLO ROMPER ROPA ROSA RUEDA RUIDO RUINA RUMBO RUTA
+        SABADO SABANA SABER SABIO SABOR SACAR SACO SAL SALA SALADO SALIDA SALIR SALMON SALON SALSA SALTAR SALUD SALUDO SALVAR SANGRE SANTO SAPO SECO SECRETO SEDA SEGUIR SEGURO SEIS SELLO SELVA SEMANA SEMILLA SENDA SENTAR SENTIR SEÑAL SEÑOR SER SERIE SERIO SERVIR SETA SIETE SIGLO SIGNO SILLA SIMA SIMPLE SIN SILLA SITIO SOBRE SOCIO SOL SOLDADO SOLO SOMBRA SOMBRERO SONIDO SONRISA SOPA SOPLAR SORDO SORPRESA SUAVE SUBIR SUCIO SUDOR SUEGRO SUELO SUEÑO SUERTE SUMA SUPERIOR SUR
+        TABLA TACON TALENTO TALLER TALON TAMAÑO TAMBOR TAPA TAPAR TARDE TAREA TARRO TAZA TECHO TEJA TEJER TELA TELEFONO TEMA TEMBLOR TEMER TEMPLO TEMPRANO TENER TENIS TEORIA TERCERO TERMINO TERRAZA TESORO TEXTO TIEMPO TIENDA TIERRA TIGRE TIJERA TIMBRE TINTA TIO TIPO TIRAR TITULO TIZA TOALLA TOCAR TODO TOMAR TONO TONTO TOPO TORMENTA TORNEO TORO TORRE TORTA TORTUGA TOS TOTAL TRABAJAR TRAER TRAGO TRAJE TRAMPA TRANQUILO TRAPO TRATO TREN TRES TRIGO TRISTE TRIUNFO TRONCO TRONO TROPA TROZO TRUENO TUBO TUMBA TURNO
+        UBICAR ULTIMO UNICO UNIDAD UNIR UNO UÑA URBANO USAR USO UTIL UVA
+        VACA VACIO VAGO VALER VALIENTE VALLE VALOR VAPOR VARA VARIOS VASO VECINO VELA VELOZ VENA VENCER VENDER VENENO VENGAR VENIR VENTA VENTANA VER VERANO VERDAD VERDE VERSO VESTIDO VEZ VIAJE VIDA VIDRIO VIEJO VIENTO VIERNES VILLA VINO VIOLIN VIRTUD VISTA VIUDA VIVO VOLAR VOLVER VOZ VUELO
+        YEGUA YEMA YERNO YESO YOGA
+        ZAPATO ZORRO ZUMO
+        `;
+
+        const DICTIONARY = new Set(
+            RAW_WORDS.trim().split(/\s+/).map(w => w.trim().toUpperCase()).filter(w => w.length >= 2)
+        );
+
+        // Caché persistente para consultas a la API de la RAE (https://rae-api.com/)
+        const RAE_CACHE_STORAGE_KEY = 'scrabble_es_rae_cache_v1';
+        const raeMemoryCache = new Map();
+
+        (() => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(RAE_CACHE_STORAGE_KEY) || '{}');
+                for (const [k, v] of Object.entries(saved)) {
+                    raeMemoryCache.set(k, v);
+                }
+            } catch (e) {
+                // Ignorar si localStorage no está disponible
+            }
+        })();
+
+        function saveRaeCache(word, entry) {
+            raeMemoryCache.set(word, entry);
+            try {
+                const obj = Object.fromEntries(raeMemoryCache.entries());
+                localStorage.setItem(RAE_CACHE_STORAGE_KEY, JSON.stringify(obj));
+            } catch (e) {
+                // Ignorar errores de cuota de almacenamiento
+            }
+        }
+
+        function extractFirstRaeDefinition(payload) {
+            try {
+                const meanings = payload?.data?.meanings;
+                if (Array.isArray(meanings) && meanings.length > 0) {
+                    const senses = meanings[0]?.senses;
+                    if (Array.isArray(senses) && senses.length > 0 && senses[0]?.description) {
+                        return senses[0].description;
+                    }
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        // Consulta asíncrona a https://rae-api.com/api/words/{palabra} con respaldo local
+        async function validarPalabraRAE(rawWord) {
+            const upperWord = rawWord.trim().toUpperCase();
+            if (upperWord.length < 2) {
+                return { valid: false, source: 'rules', definition: '' };
+            }
+
+            if (raeMemoryCache.has(upperWord)) {
+                return raeMemoryCache.get(upperWord);
+            }
+
+            const queryWord = upperWord.toLowerCase();
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+            try {
+                const response = await fetch(`https://rae-api.com/api/words/${encodeURIComponent(queryWord)}`, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const definition = extractFirstRaeDefinition(data);
+                    const result = { valid: true, source: 'rae', definition };
+                    saveRaeCache(upperWord, result);
+                    return result;
+                }
+
+                if (response.status === 404) {
+                    // Verificar si la palabra está en nuestro léxico base de formas conjugadas/comunes antes de rechazar
+                    if (DICTIONARY.has(upperWord)) {
+                        const result = { valid: true, source: 'local-rae-flex', definition: '' };
+                        saveRaeCache(upperWord, result);
+                        return result;
+                    }
+                    const result = { valid: false, source: 'rae', definition: '' };
+                    saveRaeCache(upperWord, result);
+                    return result;
+                }
+
+                throw new Error(`HTTP ${response.status}`);
+            } catch (err) {
+                clearTimeout(timeoutId);
+                // Respaldo automático con diccionario local ante error de red o timeout
+                const fallbackValid = DICTIONARY.has(upperWord);
+                return { valid: fallbackValid, source: 'fallback', definition: '' };
+            }
+        }
+
+        // ================= 3. MOTOR DE SONIDO (WEB AUDIO API) =================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'place') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } else if (type === 'pickup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } else if (type === 'score') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.08);
+                    osc.frequency.setValueAtTime(659.25, now + 0.16);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.18);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+            lucide.createIcons();
+        }
+
         // ================= 4. ESTADO GLOBAL DEL JUEGO =================
         let gameState = {
             mode: 'ai',          // 'ai' | 'local' | 'online'
@@ -272,7 +959,65 @@
         }
 
         function selectDifficulty(diff) {
-<!-- ... existing code ... -->
+            gameState.difficulty = diff;
+            const easyBtn = document.getElementById('diff-easy');
+            const medBtn = document.getElementById('diff-medium');
+            if (diff === 'easy') {
+                easyBtn.className = 'py-2 px-3 rounded-xl border-2 border-amber-400 bg-emerald-900/70 text-xs font-semibold text-white';
+                medBtn.className = 'py-2 px-3 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold text-emerald-100';
+            } else {
+                medBtn.className = 'py-2 px-3 rounded-xl border-2 border-amber-400 bg-emerald-900/70 text-xs font-semibold text-white';
+                easyBtn.className = 'py-2 px-3 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold text-emerald-100';
+            }
+        }
+
+        function toggleFreeMode() {
+            gameState.freeMode = !gameState.freeMode;
+            const label = document.getElementById('dict-mode-label');
+            const btn = document.getElementById('btn-dict-mode');
+            if (gameState.freeMode) {
+                label.textContent = 'Modo Libre';
+                btn.classList.replace('border-emerald-700/50', 'border-amber-400');
+                updateToast('Modo Libre activado: se acepta cualquier palabra de 2+ letras.');
+            } else {
+                label.textContent = 'RAE Online';
+                btn.classList.replace('border-amber-400', 'border-emerald-700/50');
+                updateToast('Validación RAE activada: las palabras se verifican en la API de la RAE.');
+            }
+            if (gameState.mode === 'online' && gameState.online.connected) {
+                sendPeerMessage({ type: 'SYNC_FREE_MODE', freeMode: gameState.freeMode });
+            }
+        }
+
+        function createBag() {
+            const bag = [];
+            TILE_BAG_CONFIG.forEach(item => {
+                for (let i = 0; i < item.count; i++) {
+                    bag.push({
+                        id: `${item.letter || 'BLANK'}_${i}_${Math.random().toString(36).slice(2, 7)}`,
+                        letter: item.letter,
+                        points: item.points,
+                        isBlank: item.letter === '',
+                        assignedLetter: item.letter
+                    });
+                }
+            });
+            // Fisher-Yates shuffle
+            for (let i = bag.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]];
+            }
+            return bag;
+        }
+
+        function drawTiles(count) {
+            const drawn = [];
+            for (let i = 0; i < count && gameState.bag.length > 0; i++) {
+                drawn.push(gameState.bag.pop());
+            }
+            return drawn;
+        }
+
         function startNewGame() {
             cleanupPeerConnection();
             gameState.online.active = false;
@@ -387,7 +1132,6 @@
 
             peerInstance.on('error', (err) => {
                 if (err.type === 'unavailable-id') {
-                    // Si el código colisionó, reintentar con otro
                     createOnlineRoom();
                 } else {
                     showOnlineSetupError('Error de conexión al crear la sala. Intenta nuevamente.');
@@ -592,7 +1336,6 @@
             }
 
             if (msg.type === 'MOVE_COMMITTED') {
-                // El rival jugó una palabra válida
                 const rivalIdx = msg.playerIndex;
                 msg.placedTiles.forEach(p => {
                     gameState.board[p.r][p.c] = { ...p.tile, isTemp: false };
@@ -604,304 +1347,358 @@
                 gameState.isFirstMove = false;
                 gameState.consecutivePasses = 0;
 
-                addHistoryEntry(gameState.players[rivalIdx].name, msg.wordsSummary, msg.pointsEarned, msg.bingo);
+                addHistoryEntry(gameState.players[rivalIdx].name, msg.wordsText, msg.totalScore);
                 playSound('score');
-                updateToast(msg.toastText);
 
-                if (msg.gameEnded) {
-                    finalizeOnlineEndGame(msg.scores, msg.winnerText, msg.winnerSub);
-                    return;
+                if (msg.gameOverPayload) {
+                    applyRemoteGameOver(msg.gameOverPayload);
+                } else {
+                    gameState.currentPlayer = msg.nextPlayer;
+                    gameState.turnNumber = msg.turnNumber;
+                    updateToast(`${gameState.players[rivalIdx].name} jugó ${msg.wordsText} (+${msg.totalScore} pts). ¡Es tu turno!`);
+                    renderAll();
                 }
-
-                gameState.currentPlayer = msg.nextPlayer;
-                gameState.turnNumber = msg.turnNumber;
-                renderAll();
                 return;
             }
 
-            if (msg.type === 'REQUEST_DRAW_TILES' && gameState.online.isHost) {
-                // El invitado solicita nuevas fichas tras jugar
+            if (msg.type === 'REQUEST_DRAW' && gameState.online.isHost) {
                 const drawn = drawTiles(msg.count);
-                gameState.players[1].rack = Array(msg.newRackCount).fill({});
                 sendPeerMessage({
-                    type: 'DRAW_TILES_RESPONSE',
+                    type: 'DRAW_RESPONSE',
                     tiles: drawn,
                     bagCount: gameState.bag.length
                 });
-                updateUI();
                 return;
             }
 
-            if (msg.type === 'DRAW_TILES_RESPONSE' && !gameState.online.isHost) {
-                const localP = gameState.players[1];
-                localP.rack.push(...msg.tiles);
+            if (msg.type === 'DRAW_RESPONSE' && !gameState.online.isHost) {
+                const myPlayer = gameState.players[gameState.online.localPlayerIndex];
+                myPlayer.rack.push(...msg.tiles);
                 gameState.bag = Array(msg.bagCount).fill({});
-                renderAll();
+                if (typeof pendingDrawCallback === 'function') {
+                    const cb = pendingDrawCallback;
+                    pendingDrawCallback = null;
+                    cb();
+                } else {
+                    renderAll();
+                }
                 return;
             }
 
             if (msg.type === 'REQUEST_EXCHANGE' && gameState.online.isHost) {
-                // El invitado intercambia fichas autoritativamente con la bolsa del host
-                const newTiles = drawTiles(msg.returnedTiles.length);
-                gameState.bag.push(...msg.returnedTiles);
+                const drawn = drawTiles(msg.returnedTiles.length);
+                msg.returnedTiles.forEach(t => {
+                    t.assignedLetter = t.isBlank ? '' : t.letter;
+                    gameState.bag.push(t);
+                });
                 for (let i = gameState.bag.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [gameState.bag[i], gameState.bag[j]] = [gameState.bag[j], gameState.bag[i]];
                 }
                 sendPeerMessage({
                     type: 'EXCHANGE_RESPONSE',
-                    newTiles,
+                    tiles: drawn,
                     bagCount: gameState.bag.length
                 });
                 return;
             }
 
             if (msg.type === 'EXCHANGE_RESPONSE' && !gameState.online.isHost) {
-                const localP = gameState.players[1];
-                localP.rack.push(...msg.newTiles);
+                const myPlayer = gameState.players[gameState.online.localPlayerIndex];
+                myPlayer.rack.push(...msg.tiles);
                 gameState.bag = Array(msg.bagCount).fill({});
-                sendPeerMessage({
-                    type: 'TURN_PASSED_OR_EXCHANGED',
-                    playerIndex: 1,
-                    actionText: `Cambió ${msg.newTiles.length} ficha(s)`,
-                    bagCount: gameState.bag.length,
-                    consecutivePasses: gameState.consecutivePasses,
-                    nextPlayer: 0,
-                    turnNumber: gameState.turnNumber + 1
-                });
-                renderAll();
+                if (typeof pendingExchangeCallback === 'function') {
+                    const cb = pendingExchangeCallback;
+                    pendingExchangeCallback = null;
+                    cb();
+                }
                 return;
             }
 
             if (msg.type === 'TURN_PASSED_OR_EXCHANGED') {
                 const rivalIdx = msg.playerIndex;
-                gameState.bag = Array(msg.bagCount).fill({});
                 gameState.consecutivePasses = msg.consecutivePasses;
-                addHistoryEntry(gameState.players[rivalIdx].name, msg.actionText, 0, false);
-                playSound('pickup');
-                updateToast(`${gameState.players[rivalIdx].name}: ${msg.actionText}.`);
+                gameState.bag = Array(msg.bagCount).fill({});
+                gameState.players[rivalIdx].rack = Array(msg.rivalRackCount).fill({});
 
-                if (msg.gameEnded) {
-                    finalizeOnlineEndGame(msg.scores, msg.winnerText, msg.winnerSub);
-                    return;
+                addHistoryEntry(gameState.players[rivalIdx].name, msg.actionLabel, 0);
+
+                if (msg.gameOverPayload) {
+                    applyRemoteGameOver(msg.gameOverPayload);
+                } else {
+                    gameState.currentPlayer = msg.nextPlayer;
+                    gameState.turnNumber = msg.turnNumber;
+                    updateToast(`${gameState.players[rivalIdx].name} ${msg.actionText}. ¡Es tu turno!`);
+                    renderAll();
                 }
-
-                gameState.currentPlayer = msg.nextPlayer;
-                gameState.turnNumber = msg.turnNumber;
-                renderAll();
                 return;
             }
 
             if (msg.type === 'SYNC_FREE_MODE') {
-                gameState.freeMode = msg.freeMode;
-                const label = document.getElementById('free-mode-label');
-                const icon = document.getElementById('free-mode-icon');
-                label.textContent = gameState.freeMode ? 'Diccionario: Libre' : 'Diccionario: RAE';
-                icon.className = gameState.freeMode ? 'w-3.5 h-3.5 text-amber-400' : 'w-3.5 h-3.5 text-emerald-400';
-                updateToast(gameState.freeMode ? 'Diccionario cambiado a Modo Libre.' : 'Validación con API RAE activada.');
-                updateLivePreview();
+                gameState.freeMode = !!msg.freeMode;
+                const label = document.getElementById('dict-mode-label');
+                const btn = document.getElementById('btn-dict-mode');
+                if (gameState.freeMode) {
+                    label.textContent = 'Modo Libre';
+                    btn.classList.replace('border-emerald-700/50', 'border-amber-400');
+                    updateToast('El rival activó el Modo Libre.');
+                } else {
+                    label.textContent = 'RAE Online';
+                    btn.classList.replace('border-amber-400', 'border-emerald-700/50');
+                    updateToast('El rival activó la Validación RAE.');
+                }
                 return;
             }
 
-            if (msg.type === 'REQUEST_REMATCH') {
+            if (msg.type === 'REMATCH_REQUEST') {
                 if (gameState.online.isHost) {
                     initHostOnlineMatch(gameState.players[0].name, gameState.players[1].name);
                 } else {
-                    updateToast('El rival solicitó revancha. Reiniciando sala...');
+                    updateToast('El rival solicitó revancha. Iniciando nueva partida...');
                 }
             }
         }
 
+        let pendingDrawCallback = null;
+        let pendingExchangeCallback = null;
+
         function requestOnlineRematch() {
-            if (!gameState.online.active || !gameState.online.connected) return;
+            if (!gameState.online.connected) {
+                updateToast('El rival ya no está conectado a la sala.', true);
+                return;
+            }
             if (gameState.online.isHost) {
                 initHostOnlineMatch(gameState.players[0].name, gameState.players[1].name);
             } else {
-                sendPeerMessage({ type: 'REQUEST_REMATCH' });
+                sendPeerMessage({ type: 'REMATCH_REQUEST' });
                 updateToast('Solicitud de revancha enviada al anfitrión...');
             }
         }
 
-        function copyTextToClipboard(text, successFeedback) {
-            const tempInput = document.createElement('input');
-            tempInput.value = text;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            playSound('pickup');
-            updateToast(successFeedback);
-        }
-
         function copyRoomCode() {
-            if (!gameState.online.roomCode) return;
-            copyTextToClipboard(gameState.online.roomCode, `Código ${gameState.online.roomCode} copiado al portapapeles.`);
+            const code = gameState.online.roomCode;
+            if (!code) return;
+            navigator.clipboard?.writeText(code);
+            updateToast(`Código "${code}" copiado al portapapeles.`);
         }
 
         function copyRoomLink() {
-            if (!gameState.online.roomCode) return;
+            const code = gameState.online.roomCode;
+            if (!code) return;
             const url = new URL(window.location.href);
-            url.searchParams.set('sala', gameState.online.roomCode);
-            copyTextToClipboard(url.toString(), `Enlace de invitación copiado (${gameState.online.roomCode}). ¡Compártelo con tu amigo!`);
+            url.searchParams.set('sala', code);
+            navigator.clipboard?.writeText(url.toString());
+            updateToast(`Enlace de invitación copiado (${code}). Compártelo con tu amigo.`);
         }
 
         // ================= 6. RENDERIZADO DEL TABLERO Y ATRIL =================
         function renderAll() {
             renderBoard();
             renderRack();
-            updateUI();
+            renderScoreboard();
             updateLivePreview();
         }
-<!-- ... existing code ... -->
+
+        function renderBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    const special = SPECIAL_SQUARES[r][c];
+                    const tile = gameState.board[r][c];
+
+                    let specialClass = 'cell-normal';
+                    if (special === 'TW') specialClass = 'cell-tw';
+                    else if (special === 'DW') specialClass = 'cell-dw';
+                    else if (special === 'TL') specialClass = 'cell-tl';
+                    else if (special === 'DL') specialClass = 'cell-dl';
+                    else if (special === '★') specialClass = 'cell-center';
+
+                    cell.className = `board-cell ${specialClass}`;
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+
+                    // Drag & Drop destino
+                    cell.addEventListener('dragover', (e) => e.preventDefault());
+                    cell.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        const rackIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                        if (!isNaN(rackIdx)) placeTileFromRack(rackIdx, r, c);
+                    });
+
+                    // Clic / Toque en casilla
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+
+                    if (tile) {
+                        const tileEl = createTileElement(tile, false);
+                        if (tile.isTemp) tileEl.classList.add('tile-temp');
+                        if (gameState.lastPlayedCoords.some(p => p.r === r && p.c === c)) {
+                            tileEl.classList.add('tile-last-move');
+                        }
+                        cell.appendChild(tileEl);
+                    } else if (special) {
+                        cell.textContent = special;
+                    }
+
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function createTileElement(tile, isRack) {
+            const div = document.createElement('div');
+            div.className = `tile ${isRack ? 'rack-tile' : ''} ${tile.isBlank ? 'tile-blank' : ''}`;
+
+            const letterSpan = document.createElement('span');
+            letterSpan.className = 'tile-letter';
+            letterSpan.textContent = tile.assignedLetter || tile.letter || '?';
+
+            const scoreSpan = document.createElement('span');
+            scoreSpan.className = 'tile-score';
+            scoreSpan.textContent = tile.points;
+
+            div.appendChild(letterSpan);
+            div.appendChild(scoreSpan);
+            return div;
+        }
+
         function renderRack() {
             const rackEl = document.getElementById('rack-container');
             rackEl.innerHTML = '';
 
-            // En modo online siempre mostramos el atril del jugador local
-            const rackOwnerIdx = gameState.mode === 'online' ? gameState.online.localPlayerIndex : gameState.currentPlayer;
-            const player = gameState.players[rackOwnerIdx];
-
-            if (player.isAI) {
-                rackEl.innerHTML = '<div class="text-xs text-amber-200/80 flex items-center gap-2 py-2"><span class="animate-spin">⏳</span> La IA está analizando el tablero...</div>';
-                return;
-            }
-
+            // En modo online, siempre mostramos el atril del jugador local
+            const viewPlayerIdx = gameState.mode === 'online'
+                ? gameState.online.localPlayerIndex
+                : gameState.currentPlayer;
+            const currentP = gameState.players[viewPlayerIdx];
             const canInteract = isLocalPlayerTurn();
 
-            player.rack.forEach((tile, idx) => {
-                if (!tile || !tile.letter && !tile.isBlank) return; // Ficha colocada temporalmente o slot oculto
+            if (!canInteract) {
+                rackEl.classList.add('opacity-60');
+            } else {
+                rackEl.classList.remove('opacity-60');
+            }
 
-                const tileEl = document.createElement('div');
-                const isSelected = canInteract && !gameState.exchangeMode && gameState.selectedRackIndex === idx;
-                const isExchSelected = canInteract && gameState.exchangeMode && gameState.exchangeSelectedIndices.has(idx);
+            currentP.rack.forEach((tile, idx) => {
+                const tileEl = createTileElement(tile, true);
 
-                tileEl.className = `scrabble-tile rack-tile ${isSelected ? 'selected' : ''} ${isExchSelected ? 'exchange-selected' : ''} ${tile.isBlank ? 'is-blank-tile' : ''} ${!canInteract ? 'opacity-75 cursor-not-allowed' : ''}`;
-                tileEl.draggable = canInteract && !gameState.exchangeMode;
-
-                tileEl.innerHTML = `
-                    <span class="tile-letter">${tile.isBlank ? '★' : tile.letter}</span>
-                    <span class="tile-score">${tile.score}</span>
-                `;
-
-                if (canInteract) {
-                    tileEl.addEventListener('dragstart', (e) => {
-                        e.dataTransfer.setData('text/plain', idx.toString());
-                        gameState.selectedRackIndex = idx;
-                    });
-
-                    tileEl.addEventListener('click', () => handleRackTileClick(idx));
+                if (gameState.exchangeMode) {
+                    if (gameState.exchangeSelectedIndices.has(idx)) {
+                        tileEl.classList.add('exchange-selected');
+                    }
+                } else if (gameState.selectedRackIndex === idx && canInteract) {
+                    tileEl.classList.add('selected');
                 }
+
+                // Drag desde atril
+                tileEl.draggable = canInteract && !gameState.exchangeMode;
+                tileEl.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', idx.toString());
+                    gameState.selectedRackIndex = idx;
+                });
+
+                // Clic / Toque en ficha del atril
+                tileEl.addEventListener('click', () => {
+                    if (!canInteract) return;
+                    if (gameState.exchangeMode) {
+                        if (gameState.exchangeSelectedIndices.has(idx)) {
+                            gameState.exchangeSelectedIndices.delete(idx);
+                        } else {
+                            gameState.exchangeSelectedIndices.add(idx);
+                        }
+                        playSound('pickup');
+                        renderRack();
+                        return;
+                    }
+                    gameState.selectedRackIndex = (gameState.selectedRackIndex === idx) ? null : idx;
+                    playSound('pickup');
+                    renderRack();
+                });
 
                 rackEl.appendChild(tileEl);
             });
         }
 
-        function updateUI() {
+        function renderScoreboard() {
+            const p0 = gameState.players[0];
+            const p1 = gameState.players[1];
+
+            document.getElementById('p0-name').textContent = p0.name + (gameState.mode === 'online' && gameState.online.localPlayerIndex === 0 ? ' (Tú)' : '');
+            document.getElementById('p0-score').textContent = p0.score;
+            document.getElementById('p0-rack-count').textContent = `${p0.rack.length} fichas`;
+
+            document.getElementById('p1-name').textContent = p1.name + (gameState.mode === 'online' && gameState.online.localPlayerIndex === 1 ? ' (Tú)' : '');
+            document.getElementById('p1-score').textContent = p1.score;
+            document.getElementById('p1-rack-count').textContent = `${p1.rack.length} fichas`;
+
             document.getElementById('bag-count').textContent = gameState.bag.length;
             document.getElementById('turn-counter').textContent = `Turno ${gameState.turnNumber}`;
 
-            gameState.players.forEach((p, idx) => {
-                const isMeOnline = gameState.mode === 'online' && idx === gameState.online.localPlayerIndex;
-                document.getElementById(`name-p${idx}`).textContent = isMeOnline ? `${p.name} (Tú)` : p.name;
-                document.getElementById(`score-p${idx}`).textContent = p.score;
-                const remaining = p.rack.filter(t => t !== null).length;
-                document.getElementById(`rack-count-p${idx}`).textContent = `${remaining} fichas`;
+            const c0 = document.getElementById('player0-card');
+            const c1 = document.getElementById('player1-card');
+            const i0 = document.getElementById('p0-indicator');
+            const i1 = document.getElementById('p1-indicator');
 
-                const card = document.getElementById(`card-p${idx}`);
-                const dot = document.getElementById(`turn-dot-${idx}`);
-                const status = document.getElementById(`status-p${idx}`);
-
-                if (gameState.currentPlayer === idx && !gameState.gameOver) {
-                    card.className = 'p-3 rounded-2xl bg-emerald-950/80 border-2 border-amber-400 shadow-lg transition-all';
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                    if (gameState.mode === 'online') {
-                        status.textContent = idx === gameState.online.localPlayerIndex ? 'Tu turno' : `Turno de ${p.name}`;
-                    } else {
-                        status.textContent = p.isAI ? 'Pensando jugada...' : 'Tu turno';
-                    }
-                } else {
-                    card.className = 'p-3 rounded-2xl bg-black/30 border-2 border-white/10 transition-all';
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-transparent';
-                    status.textContent = 'Esperando';
-                }
-            });
-        }
-
-        // ================= 7. INTERACCIÓN CON FICHAS Y TABLERO =================
-        function getActiveHumanPlayer() {
-            const idx = gameState.mode === 'online' ? gameState.online.localPlayerIndex : gameState.currentPlayer;
-            return gameState.players[idx];
-        }
-
-        function handleRackTileClick(idx) {
-            if (!isLocalPlayerTurn()) return;
-
-            if (gameState.exchangeMode) {
-                if (gameState.exchangeSelectedIndices.has(idx)) {
-                    gameState.exchangeSelectedIndices.delete(idx);
-                } else {
-                    gameState.exchangeSelectedIndices.add(idx);
-                }
-                document.getElementById('exchange-count').textContent = gameState.exchangeSelectedIndices.size;
-                playSound('pickup');
-                renderRack();
-                return;
-            }
-
-            if (gameState.selectedRackIndex === idx) {
-                gameState.selectedRackIndex = null;
+            if (gameState.currentPlayer === 0) {
+                c0.className = 'p-3 rounded-2xl bg-emerald-950/85 border-2 border-amber-400 shadow-lg transition-all';
+                c1.className = 'p-3 rounded-2xl bg-black/30 border-2 border-white/10 transition-all';
+                i0.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+                i1.className = 'w-2.5 h-2.5 rounded-full bg-transparent shrink-0';
             } else {
-                gameState.selectedRackIndex = idx;
-                playSound('pickup');
+                c1.className = 'p-3 rounded-2xl bg-emerald-950/85 border-2 border-amber-400 shadow-lg transition-all';
+                c0.className = 'p-3 rounded-2xl bg-black/30 border-2 border-white/10 transition-all';
+                i1.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+                i0.className = 'w-2.5 h-2.5 rounded-full bg-transparent shrink-0';
             }
-            renderRack();
+
+            // Bloquear botones de acción si no es el turno del jugador local
+            const localTurn = isLocalPlayerTurn();
+            document.getElementById('btn-recall').disabled = !localTurn;
+            document.getElementById('btn-exchange').disabled = !localTurn;
+            document.getElementById('btn-play').disabled = !localTurn || gameState.isValidating;
         }
 
+        // ================= 7. INTERACCIÓN TABLERO <-> ATRIL =================
         function handleCellClick(r, c) {
-            if (!isLocalPlayerTurn() || gameState.exchangeMode) return;
+            if (!isLocalPlayerTurn()) return;
+            const existingTile = gameState.board[r][c];
 
-            const existing = gameState.board[r][c];
-            // Si hay una ficha temporal colocada en este turno, devolverla al atril
-            if (existing && existing.isTemp) {
-                const player = getActiveHumanPlayer();
-                const restoredTile = {
-                    id: existing.id,
-                    letter: existing.isBlank ? '' : existing.letter,
-                    score: existing.score,
-                    isBlank: existing.isBlank
-                };
-                player.rack[existing.rackIndex] = restoredTile;
+            // Si la casilla tiene una ficha temporal de este turno, devolverla al atril
+            if (existingTile && existingTile.isTemp) {
+                const returnedTile = { ...existingTile };
+                delete returnedTile.isTemp;
+                if (returnedTile.isBlank) returnedTile.assignedLetter = '';
+                gameState.players[gameState.currentPlayer].rack.push(returnedTile);
                 gameState.board[r][c] = null;
                 playSound('pickup');
                 renderAll();
                 return;
             }
 
-            // Si la casilla está vacía y hay una ficha seleccionada en el atril, colocarla
-            if (!existing && gameState.selectedRackIndex !== null) {
+            // Si hay una ficha seleccionada en el atril y la casilla está vacía, colocarla
+            if (!existingTile && gameState.selectedRackIndex !== null) {
                 placeTileFromRack(gameState.selectedRackIndex, r, c);
             }
         }
 
         function placeTileFromRack(rackIdx, r, c) {
-            if (!isLocalPlayerTurn() || gameState.board[r][c] !== null) return;
-            const player = getActiveHumanPlayer();
+            if (!isLocalPlayerTurn()) return;
+            if (gameState.board[r][c] !== null) return;
+            const player = gameState.players[gameState.currentPlayer];
             const tile = player.rack[rackIdx];
             if (!tile) return;
 
-            // Si es un comodín, abrir selector de letra
+            // Si es comodín en blanco, abrir selector de letra
             if (tile.isBlank) {
                 gameState.pendingBlankPlacement = { rackIdx, r, c };
                 openBlankModal();
                 return;
             }
 
-            gameState.board[r][c] = {
-                ...tile,
-                isTemp: true,
-                rackIndex: rackIdx
-            };
-            player.rack[rackIdx] = null;
+            player.rack.splice(rackIdx, 1);
+            gameState.board[r][c] = { ...tile, isTemp: true };
             gameState.selectedRackIndex = null;
             playSound('place');
             renderAll();
@@ -910,8 +1707,9 @@
         function openBlankModal() {
             const grid = document.getElementById('blank-letters-grid');
             grid.innerHTML = '';
-            ALPHABET.forEach(letter => {
+            ALPHABET_ES.forEach(letter => {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'py-2 rounded-lg bg-amber-100 hover:bg-amber-300 text-stone-900 font-tile font-bold text-sm shadow transition';
                 btn.textContent = letter;
                 btn.onclick = () => confirmBlankLetter(letter);
@@ -920,23 +1718,20 @@
             openModal('blank-modal');
         }
 
-        function confirmBlankLetter(chosenLetter) {
+        function confirmBlankLetter(letter) {
             const pending = gameState.pendingBlankPlacement;
             if (!pending) return;
-
-            const player = getActiveHumanPlayer();
+            const player = gameState.players[gameState.currentPlayer];
             const tile = player.rack[pending.rackIdx];
+            player.rack.splice(pending.rackIdx, 1);
 
             gameState.board[pending.r][pending.c] = {
                 ...tile,
-                letter: chosenLetter,
-                isTemp: true,
-                rackIndex: pending.rackIdx
+                assignedLetter: letter,
+                isTemp: true
             };
-            player.rack[pending.rackIdx] = null;
-            gameState.selectedRackIndex = null;
             gameState.pendingBlankPlacement = null;
-
+            gameState.selectedRackIndex = null;
             closeModal('blank-modal');
             playSound('place');
             renderAll();
@@ -949,24 +1744,22 @@
 
         function recallTiles() {
             if (!isLocalPlayerTurn()) return;
-            const player = getActiveHumanPlayer();
-            let recalled = false;
-            for (let r = 0; r < 15; r++) {
-                for (let c = 0; c < 15; c++) {
-                    const cell = gameState.board[r][c];
-                    if (cell && cell.isTemp) {
-                        player.rack[cell.rackIndex] = {
-                            id: cell.id,
-                            letter: cell.isBlank ? '' : cell.letter,
-                            score: cell.score,
-                            isBlank: cell.isBlank
-                        };
+            const player = gameState.players[gameState.currentPlayer];
+            let recalled = 0;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const t = gameState.board[r][c];
+                    if (t && t.isTemp) {
+                        const cleanTile = { ...t };
+                        delete cleanTile.isTemp;
+                        if (cleanTile.isBlank) cleanTile.assignedLetter = '';
+                        player.rack.push(cleanTile);
                         gameState.board[r][c] = null;
-                        recalled = true;
+                        recalled++;
                     }
                 }
             }
-            if (recalled) {
+            if (recalled > 0) {
                 gameState.selectedRackIndex = null;
                 playSound('pickup');
                 renderAll();
@@ -974,467 +1767,833 @@
         }
 
         function shuffleRack() {
-            const player = getActiveHumanPlayer();
-            if (!player || player.isAI) return;
-            for (let i = player.rack.length - 1; i > 0; i--) {
+            const viewPlayerIdx = gameState.mode === 'online'
+                ? gameState.online.localPlayerIndex
+                : gameState.currentPlayer;
+            const rack = gameState.players[viewPlayerIdx].rack;
+            for (let i = rack.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [player.rack[i], player.rack[j]] = [player.rack[j], player.rack[i]];
-            }
-            // Actualizar referencias de rackIndex en fichas temporales del tablero
-            for (let r = 0; r < 15; r++) {
-                for (let c = 0; c < 15; c++) {
-                    const cell = gameState.board[r][c];
-                    if (cell && cell.isTemp) {
-                        const emptySlot = player.rack.findIndex((t, idx) => {
-                            if (t !== null) return false;
-                            for (let rr = 0; rr < 15; rr++) {
-                                for (let cc = 0; cc < 15; cc++) {
-                                    if ((rr !== r || cc !== c) && gameState.board[rr][cc]?.isTemp && gameState.board[rr][cc]?.rackIndex === idx) {
-                                        return false;
-                                    }
-                                }
-                            }
-                            return true;
-                        });
-                        if (emptySlot !== -1) cell.rackIndex = emptySlot;
-                    }
-                }
+                [rack[i], rack[j]] = [rack[j], rack[i]];
             }
             gameState.selectedRackIndex = null;
             playSound('pickup');
             renderRack();
         }
 
-        // ================= 8. VALIDACIÓN DE JUGADAS Y CÁLCULO DE PUNTOS =================
-<!-- ... existing code ... -->
-        function updateLivePreview() {
-            const temp = getTempTiles();
-            const badge = document.getElementById('live-score-badge');
-            const btn = document.getElementById('btn-play-word');
-            const textEl = document.getElementById('play-btn-text');
+        function toggleExchangeMode() {
+            if (!isLocalPlayerTurn()) return;
+            recallTiles();
+            gameState.exchangeMode = !gameState.exchangeMode;
+            gameState.exchangeSelectedIndices.clear();
+            gameState.selectedRackIndex = null;
 
-            if (gameState.isValidating) return;
-
-            if (gameState.mode === 'online' && !isLocalPlayerTurn() && !gameState.gameOver) {
-                btn.disabled = true;
-                badge.classList.add('hidden');
-                textEl.textContent = `Turno de ${gameState.players[gameState.currentPlayer].name}...`;
-                return;
+            const bar = document.getElementById('exchange-bar');
+            if (gameState.exchangeMode) {
+                bar.classList.remove('hidden');
             } else {
-                textEl.textContent = 'Jugar Palabra';
+                bar.classList.add('hidden');
             }
+            renderRack();
+        }
 
-            if (!isLocalPlayerTurn() || gameState.gameOver) {
-                btn.disabled = true;
-                badge.classList.add('hidden');
+        function confirmExchangeOrPass() {
+            if (!isLocalPlayerTurn()) return;
+            const player = gameState.players[gameState.currentPlayer];
+            const selected = Array.from(gameState.exchangeSelectedIndices).sort((a, b) => b - a);
+
+            // Caso 1: Pasar turno (0 fichas seleccionadas)
+            if (selected.length === 0) {
+                gameState.exchangeMode = false;
+                document.getElementById('exchange-bar').classList.add('hidden');
+                gameState.consecutivePasses++;
+                addHistoryEntry(player.name, 'Pasó turno', 0);
+
+                if (gameState.mode === 'online') {
+                    const goPayload = gameState.consecutivePasses >= 4 ? buildOnlineGameOverPayload('Ambos jugadores pasaron turno consecutivamente.') : null;
+                    const nextP = (gameState.currentPlayer + 1) % 2;
+                    sendPeerMessage({
+                        type: 'TURN_PASSED_OR_EXCHANGED',
+                        playerIndex: gameState.currentPlayer,
+                        actionLabel: 'Pasó turno',
+                        actionText: 'pasó turno',
+                        consecutivePasses: gameState.consecutivePasses,
+                        bagCount: gameState.bag.length,
+                        rivalRackCount: player.rack.length,
+                        nextPlayer: nextP,
+                        turnNumber: gameState.turnNumber + 1,
+                        gameOverPayload: goPayload
+                    });
+                    if (goPayload) {
+                        applyRemoteGameOver(goPayload);
+                    } else {
+                        gameState.currentPlayer = nextP;
+                        gameState.turnNumber++;
+                        updateToast(`Has pasado turno. Turno de ${gameState.players[nextP].name}.`);
+                        renderAll();
+                    }
+                    return;
+                }
+
+                updateToast(`${player.name} pasó su turno.`);
+                advanceTurn();
                 return;
             }
+
+            // Caso 2: Intercambiar fichas
+            if (gameState.bag.length < selected.length) {
+                playSound('error');
+                updateToast(`Solo quedan ${gameState.bag.length} fichas en la bolsa; no puedes cambiar ${selected.length}.`, true);
+                return;
+            }
+
+            const returned = [];
+            selected.forEach(idx => {
+                const [t] = player.rack.splice(idx, 1);
+                returned.push(t);
+            });
+
+            gameState.exchangeMode = false;
+            gameState.exchangeSelectedIndices.clear();
+            document.getElementById('exchange-bar').classList.add('hidden');
+
+            // Si somos invitado online, pedimos el intercambio al anfitrión
+            if (gameState.mode === 'online' && !gameState.online.isHost) {
+                pendingExchangeCallback = () => {
+                    gameState.consecutivePasses = 0;
+                    addHistoryEntry(player.name, `Cambió ${returned.length} ficha(s)`, 0);
+                    const nextP = (gameState.currentPlayer + 1) % 2;
+                    sendPeerMessage({
+                        type: 'TURN_PASSED_OR_EXCHANGED',
+                        playerIndex: gameState.currentPlayer,
+                        actionLabel: `Cambió ${returned.length} ficha(s)`,
+                        actionText: `cambió ${returned.length} ficha(s)`,
+                        consecutivePasses: 0,
+                        bagCount: gameState.bag.length,
+                        rivalRackCount: player.rack.length,
+                        nextPlayer: nextP,
+                        turnNumber: gameState.turnNumber + 1,
+                        gameOverPayload: null
+                    });
+                    gameState.currentPlayer = nextP;
+                    gameState.turnNumber++;
+                    playSound('pickup');
+                    updateToast(`Has cambiado ${returned.length} ficha(s). Turno de ${gameState.players[nextP].name}.`);
+                    renderAll();
+                };
+                sendPeerMessage({ type: 'REQUEST_EXCHANGE', returnedTiles: returned });
+                return;
+            }
+
+            // Local / AI / Host Online
+            const drawn = drawTiles(returned.length);
+            player.rack.push(...drawn);
+            returned.forEach(t => {
+                t.assignedLetter = t.isBlank ? '' : t.letter;
+                gameState.bag.push(t);
+            });
+            for (let i = gameState.bag.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.bag[i], gameState.bag[j]] = [gameState.bag[j], gameState.bag[i]];
+            }
+
+            gameState.consecutivePasses = 0;
+            addHistoryEntry(player.name, `Cambió ${returned.length} ficha(s)`, 0);
+            playSound('pickup');
+
+            if (gameState.mode === 'online' && gameState.online.isHost) {
+                const nextP = (gameState.currentPlayer + 1) % 2;
+                sendPeerMessage({
+                    type: 'TURN_PASSED_OR_EXCHANGED',
+                    playerIndex: gameState.currentPlayer,
+                    actionLabel: `Cambió ${returned.length} ficha(s)`,
+                    actionText: `cambió ${returned.length} ficha(s)`,
+                    consecutivePasses: 0,
+                    bagCount: gameState.bag.length,
+                    rivalRackCount: player.rack.length,
+                    nextPlayer: nextP,
+                    turnNumber: gameState.turnNumber + 1,
+                    gameOverPayload: null
+                });
+                gameState.currentPlayer = nextP;
+                gameState.turnNumber++;
+                updateToast(`Has cambiado ${returned.length} ficha(s). Turno de ${gameState.players[nextP].name}.`);
+                renderAll();
+                return;
+            }
+
+            updateToast(`${player.name} cambió ${returned.length} ficha(s).`);
+            advanceTurn();
+        }
+
+        // ================= 8. VALIDACIÓN DE REGLAS Y CÁLCULO DE PUNTUACIÓN =================
+        function getTempPlacements() {
+            const temp = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (gameState.board[r][c]?.isTemp) {
+                        temp.push({ r, c, tile: gameState.board[r][c] });
+                    }
+                }
+            }
+            return temp;
+        }
+
+        function evaluateMove(board, tempPlacements, isFirstMove) {
+            if (tempPlacements.length === 0) {
+                return { valid: false, error: 'Coloca al menos una ficha en el tablero.' };
+            }
+
+            const rows = tempPlacements.map(p => p.r);
+            const cols = tempPlacements.map(p => p.c);
+            const sameRow = rows.every(r => r === rows[0]);
+            const sameCol = cols.every(c => c === cols[0]);
+
+            if (!sameRow && !sameCol) {
+                return { valid: false, error: 'Las fichas deben estar alineadas en una sola fila o columna.' };
+            }
+
+            let direction = sameRow ? 'H' : 'V';
+            if (tempPlacements.length === 1) {
+                const { r, c } = tempPlacements[0];
+                const hasH = (c > 0 && board[r][c - 1]) || (c < 14 && board[r][c + 1]);
+                const hasV = (r > 0 && board[r - 1][c]) || (r < 14 && board[r + 1][c]);
+                direction = hasH ? 'H' : (hasV ? 'V' : 'H');
+            }
+
+            if (isFirstMove) {
+                const coversCenter = tempPlacements.some(p => p.r === 7 && p.c === 7);
+                if (!coversCenter) {
+                    return { valid: false, error: 'La primera palabra debe pasar por la estrella central ★.' };
+                }
+                if (tempPlacements.length < 2) {
+                    return { valid: false, error: 'La primera palabra debe tener al menos 2 letras.' };
+                }
+            }
+
+            if (direction === 'H') {
+                const r = rows[0];
+                const minC = Math.min(...cols);
+                const maxC = Math.max(...cols);
+                for (let c = minC; c <= maxC; c++) {
+                    if (!board[r][c]) {
+                        return { valid: false, error: 'No puede haber espacios vacíos entre las fichas colocadas.' };
+                    }
+                }
+            } else {
+                const c = cols[0];
+                const minR = Math.min(...rows);
+                const maxR = Math.max(...rows);
+                for (let r = minR; r <= maxR; r++) {
+                    if (!board[r][c]) {
+                        return { valid: false, error: 'No puede haber espacios vacíos entre las fichas colocadas.' };
+                    }
+                }
+            }
+
+            let touchesExisting = false;
+            if (!isFirstMove) {
+                for (const { r, c } of tempPlacements) {
+                    const neighbors = [
+                        [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]
+                    ];
+                    for (const [nr, nc] of neighbors) {
+                        if (nr >= 0 && nr < 15 && nc >= 0 && nc < 15) {
+                            const neighborTile = board[nr][nc];
+                            if (neighborTile && !neighborTile.isTemp) {
+                                touchesExisting = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (touchesExisting) break;
+                }
+                if (!touchesExisting) {
+                    return { valid: false, error: 'La jugada debe conectarse con una ficha ya colocada en el tablero.' };
+                }
+            }
+
+            const formedWords = [];
+            const tempSet = new Set(tempPlacements.map(p => `${p.r},${p.c}`));
+
+            const extractWordAt = (startR, startC, dr, dc) => {
+                let r = startR;
+                let c = startC;
+                while (r - dr >= 0 && r - dr < 15 && c - dc >= 0 && c - dc < 15 && board[r - dr][c - dc]) {
+                    r -= dr;
+                    c -= dc;
+                }
+                let word = '';
+                let wordScore = 0;
+                let wordMultiplier = 1;
+                const coords = [];
+
+                while (r >= 0 && r < 15 && c >= 0 && c < 15 && board[r][c]) {
+                    const t = board[r][c];
+                    const letterChar = t.assignedLetter || t.letter;
+                    word += letterChar;
+                    coords.push(`${r},${c}`);
+
+                    let letterPoints = t.points;
+                    if (tempSet.has(`${r},${c}`)) {
+                        const sq = SPECIAL_SQUARES[r][c];
+                        if (sq === 'DL') letterPoints *= 2;
+                        else if (sq === 'TL') letterPoints *= 3;
+                        else if (sq === 'DW' || sq === '★') wordMultiplier *= 2;
+                        else if (sq === 'TW') wordMultiplier *= 3;
+                    }
+                    wordScore += letterPoints;
+                    r += dr;
+                    c += dc;
+                }
+
+                return { word, score: wordScore * wordMultiplier, coords };
+            };
+
+            const mainDr = direction === 'V' ? 1 : 0;
+            const mainDc = direction === 'H' ? 1 : 0;
+            const mainWordObj = extractWordAt(tempPlacements[0].r, tempPlacements[0].c, mainDr, mainDc);
+            if (mainWordObj.word.length >= 2) {
+                formedWords.push(mainWordObj);
+            }
+
+            const perpDr = direction === 'H' ? 1 : 0;
+            const perpDc = direction === 'V' ? 1 : 0;
+            for (const { r, c } of tempPlacements) {
+                const crossObj = extractWordAt(r, c, perpDr, perpDc);
+                if (crossObj.word.length >= 2) {
+                    formedWords.push(crossObj);
+                }
+            }
+
+            if (formedWords.length === 0) {
+                return { valid: false, error: 'Debes formar al menos una palabra de 2 o más letras.' };
+            }
+
+            let totalScore = formedWords.reduce((acc, w) => acc + w.score, 0);
+            const isBingo = tempPlacements.length === 7;
+            if (isBingo) totalScore += 50;
+
+            return {
+                valid: true,
+                words: formedWords,
+                totalScore,
+                isBingo
+            };
+        }
+
+        function updateLivePreview() {
+            const temp = getTempPlacements();
+            const wordsEl = document.getElementById('live-words-preview');
+            const scoreEl = document.getElementById('live-score-preview');
 
             if (temp.length === 0) {
-                btn.disabled = true;
-                badge.classList.add('hidden');
+                wordsEl.textContent = '—';
+                scoreEl.textContent = '0';
                 return;
             }
 
-            btn.disabled = false;
-            const evalRes = evaluateBoardPlacement(gameState.board, temp, gameState.isFirstMove);
-            badge.classList.remove('hidden');
-            if (evalRes.valid) {
-                badge.textContent = `+${evalRes.score} pts`;
-                badge.className = 'ml-1 px-2.5 py-0.5 rounded-full bg-stone-950 text-amber-300 font-tile text-sm';
+            const res = evaluateMove(gameState.board, temp, gameState.isFirstMove);
+            if (!res.valid) {
+                wordsEl.textContent = res.error;
+                wordsEl.className = 'font-medium text-rose-300 text-[11px] truncate max-w-[260px] sm:max-w-[360px]';
+                scoreEl.textContent = '0';
             } else {
-                badge.textContent = 'Revisar';
-                badge.className = 'ml-1 px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-200 text-xs font-semibold';
+                const wordNames = res.words.map(w => w.word).join(', ');
+                wordsEl.textContent = `${wordNames}${res.isBingo ? ' (+50 SCRABBLE!)' : ''}`;
+                wordsEl.className = 'font-bold text-amber-300 tracking-wide';
+                scoreEl.textContent = `+${res.totalScore}`;
             }
         }
 
         async function submitMove() {
             if (!isLocalPlayerTurn() || gameState.isValidating) return;
 
-            const temp = getTempTiles();
-            const evaluation = evaluateBoardPlacement(gameState.board, temp, gameState.isFirstMove);
+            const temp = getTempPlacements();
+            const res = evaluateMove(gameState.board, temp, gameState.isFirstMove);
 
-            if (!evaluation.valid) {
+            if (!res.valid) {
                 playSound('error');
-                updateToast(evaluation.error, true);
+                updateToast(res.error, true);
                 return;
             }
 
-            let raeDefinitionNote = '';
-            let usedFallbackNotice = false;
+            let raeDefinitions = [];
+            let usedFallbackDict = false;
 
-            // Validar cada palabra formada contra la API de la RAE (si no está en Modo Libre)
             if (!gameState.freeMode) {
-                setValidatingUI(true);
+                gameState.isValidating = true;
+                const playBtn = document.getElementById('btn-play');
+                const playLabel = document.getElementById('btn-play-label');
+                playBtn.disabled = true;
+                playLabel.textContent = 'Consultando RAE...';
+
                 try {
-                    for (const fw of evaluation.words) {
-                        const res = await validarPalabraRAE(fw.word);
-                        if (!res.valid) {
-                            setValidatingUI(false);
-                            playSound('error');
-                            if (res.fallbackUsed) {
-                                updateToast(`RAE sin conexión y "${fw.word}" no figura en el diccionario local.`, true);
-                            } else {
-                                updateToast(`La palabra "${fw.word}" no figura en la RAE. Puedes activar "Modo Libre" arriba si deseas aceptarla.`, true);
-                            }
-                            return;
-                        }
-                        if (res.fallbackUsed) {
-                            usedFallbackNotice = true;
-                        }
-                        if (!raeDefinitionNote && res.definition) {
-                            const shortDef = res.definition.length > 95 ? res.definition.slice(0, 92) + '...' : res.definition;
-                            raeDefinitionNote = ` 📖 RAE (${fw.word}): ${shortDef}`;
-                        }
+                    const checks = await Promise.all(
+                        res.words.map(async (wObj) => ({
+                            word: wObj.word,
+                            result: await validarPalabraRAE(wObj.word)
+                        }))
+                    );
+
+                    const invalidEntry = checks.find(c => !c.result.valid);
+                    if (invalidEntry) {
+                        playSound('error');
+                        const reason = invalidEntry.result.source === 'fallback'
+                            ? `Sin conexión con la RAE y "${invalidEntry.word}" no está en el diccionario local.`
+                            : `La palabra "${invalidEntry.word}" no figura en el diccionario de la RAE.`;
+                        updateToast(reason, true);
+                        return;
                     }
+
+                    raeDefinitions = checks
+                        .filter(c => c.result.definition)
+                        .map(c => `${c.word}: ${c.result.definition}`);
+                    usedFallbackDict = checks.some(c => c.result.source === 'fallback');
                 } finally {
-                    setValidatingUI(false);
+                    gameState.isValidating = false;
+                    playBtn.disabled = false;
+                    playLabel.textContent = 'Jugar';
                 }
             }
 
-            // Confirmar jugada en el tablero
-            const playerIdx = gameState.currentPlayer;
-            const player = gameState.players[playerIdx];
-            gameState.lastPlayedCoords = temp.map(p => ({ r: p.r, c: p.c }));
-
-            const placedTilesPayload = temp.map(p => ({
-                r: p.r,
-                c: p.c,
-                tile: {
-                    id: gameState.board[p.r][p.c].id,
-                    letter: gameState.board[p.r][p.c].letter,
-                    score: gameState.board[p.r][p.c].score,
-                    isBlank: gameState.board[p.r][p.c].isBlank
-                }
-            }));
-
-            temp.forEach(p => {
-                gameState.board[p.r][p.c].isTemp = false;
-                delete gameState.board[p.r][p.c].rackIndex;
+            // Consolidar fichas en el tablero
+            const placedPayload = temp.map(({ r, c, tile }) => {
+                const solidTile = { ...tile, isTemp: false };
+                gameState.board[r][c] = solidTile;
+                return { r, c, tile: solidTile };
             });
 
-            // Reponer fichas desde la bolsa
-            player.rack = player.rack.filter(t => t !== null);
-            const needed = 7 - player.rack.length;
-
-            if (gameState.mode === 'online' && !gameState.online.isHost) {
-                // El invitado solicita sus fichas nuevas al anfitrión
-                if (needed > 0 && gameState.bag.length > 0) {
-                    sendPeerMessage({
-                        type: 'REQUEST_DRAW_TILES',
-                        count: needed,
-                        newRackCount: Math.min(7, player.rack.length + gameState.bag.length)
-                    });
-                }
-            } else {
-                player.rack.push(...drawTiles(needed));
-            }
-
-            // Sumar puntos y registrar en historial
-            player.score += evaluation.score;
+            gameState.lastPlayedCoords = temp.map(p => ({ r: p.r, c: p.c }));
             gameState.isFirstMove = false;
             gameState.consecutivePasses = 0;
 
-            const wordsSummary = evaluation.words.map(w => `${w.word} (${w.points})`).join(', ');
-            addHistoryEntry(player.name, wordsSummary, evaluation.score, evaluation.bingo);
+            const playerIdx = gameState.currentPlayer;
+            const player = gameState.players[playerIdx];
+            player.score += res.totalScore;
 
+            const wordsSummary = res.words.map(w => w.word).join(', ');
+            addHistoryEntry(player.name, wordsSummary, res.totalScore, res.isBingo);
             playSound('score');
 
-            let successMsg = evaluation.bingo
-                ? `¡SCRABBLE! ${player.name} usó sus 7 fichas y ganó +${evaluation.score} pts.`
-                : `${player.name} jugó ${wordsSummary} por +${evaluation.score} pts.`;
-
-            if (usedFallbackNotice) {
-                successMsg += ' (RAE sin conexión, validado con diccionario local).';
-            } else if (raeDefinitionNote) {
-                successMsg += raeDefinitionNote;
+            let feedbackMsg = `${player.name} jugó ${wordsSummary} (+${res.totalScore} pts)${res.isBingo ? ' ¡BONO +50!' : ''}`;
+            if (usedFallbackDict) {
+                feedbackMsg += ' • RAE sin conexión, validado con diccionario local.';
+            } else if (raeDefinitions.length > 0) {
+                const shortDef = raeDefinitions[0].length > 95
+                    ? raeDefinitions[0].slice(0, 92) + '...'
+                    : raeDefinitions[0];
+                feedbackMsg += ` • RAE — ${shortDef}`;
             }
 
-            updateToast(successMsg);
+            // Si somos invitado online, pedimos fichas nuevas al anfitrión antes de enviar MOVE_COMMITTED
+            if (gameState.mode === 'online' && !gameState.online.isHost) {
+                const needed = 7 - player.rack.length;
+                const finishGuestCommit = () => {
+                    const isEmptyOut = player.rack.length === 0 && gameState.bag.length === 0;
+                    const goPayload = isEmptyOut ? buildOnlineGameOverPayload(`${player.name} colocó todas sus fichas.`) : null;
+                    const nextP = (playerIdx + 1) % 2;
 
-            const isEnding = player.rack.length === 0 && gameState.bag.length === 0;
-
-            if (gameState.mode === 'online') {
-                const nextP = playerIdx === 0 ? 1 : 0;
-                const nextTurn = nextP === 0 ? gameState.turnNumber + 1 : gameState.turnNumber;
-                const predictedBagCount = gameState.online.isHost
-                    ? gameState.bag.length
-                    : Math.max(0, gameState.bag.length - needed);
-
-                if (isEnding) {
-                    endGame(playerIdx);
                     sendPeerMessage({
                         type: 'MOVE_COMMITTED',
                         playerIndex: playerIdx,
-                        placedTiles: placedTilesPayload,
+                        placedTiles: placedPayload,
+                        wordsText: wordsSummary,
+                        totalScore: res.totalScore,
                         newScore: player.score,
                         rivalRackCount: player.rack.length,
-                        bagCount: predictedBagCount,
-                        wordsSummary,
-                        pointsEarned: evaluation.score,
-                        bingo: evaluation.bingo,
-                        toastText: successMsg,
-                        gameEnded: true,
-                        scores: [gameState.players[0].score, gameState.players[1].score],
-                        winnerText: document.getElementById('winner-title').textContent,
-                        winnerSub: document.getElementById('winner-subtitle').textContent
+                        bagCount: gameState.bag.length,
+                        nextPlayer: nextP,
+                        turnNumber: gameState.turnNumber + 1,
+                        gameOverPayload: goPayload
                     });
-                    return;
-                }
 
-                gameState.currentPlayer = nextP;
-                gameState.turnNumber = nextTurn;
-                gameState.selectedRackIndex = null;
-                renderAll();
+                    if (goPayload) {
+                        applyRemoteGameOver(goPayload);
+                    } else {
+                        gameState.currentPlayer = nextP;
+                        gameState.turnNumber++;
+                        updateToast(`${feedbackMsg} • Turno de ${gameState.players[nextP].name}.`);
+                        renderAll();
+                    }
+                };
+
+                if (needed > 0 && gameState.bag.length > 0) {
+                    pendingDrawCallback = finishGuestCommit;
+                    sendPeerMessage({ type: 'REQUEST_DRAW', count: needed });
+                } else {
+                    finishGuestCommit();
+                }
+                return;
+            }
+
+            // Reponer fichas hasta tener 7 (Local / AI / Host Online)
+            const needed = 7 - player.rack.length;
+            if (needed > 0) {
+                player.rack.push(...drawTiles(needed));
+            }
+
+            if (gameState.mode === 'online' && gameState.online.isHost) {
+                const isEmptyOut = player.rack.length === 0 && gameState.bag.length === 0;
+                const goPayload = isEmptyOut ? buildOnlineGameOverPayload(`${player.name} colocó todas sus fichas.`) : null;
+                const nextP = (playerIdx + 1) % 2;
 
                 sendPeerMessage({
                     type: 'MOVE_COMMITTED',
                     playerIndex: playerIdx,
-                    placedTiles: placedTilesPayload,
+                    placedTiles: placedPayload,
+                    wordsText: wordsSummary,
+                    totalScore: res.totalScore,
                     newScore: player.score,
-                    rivalRackCount: Math.min(7, player.rack.length + (gameState.online.isHost ? 0 : needed)),
-                    bagCount: predictedBagCount,
-                    wordsSummary,
-                    pointsEarned: evaluation.score,
-                    bingo: evaluation.bingo,
-                    toastText: successMsg,
-                    gameEnded: false,
+                    rivalRackCount: player.rack.length,
+                    bagCount: gameState.bag.length,
                     nextPlayer: nextP,
-                    turnNumber: nextTurn
+                    turnNumber: gameState.turnNumber + 1,
+                    gameOverPayload: goPayload
                 });
+
+                if (goPayload) {
+                    applyRemoteGameOver(goPayload);
+                } else {
+                    gameState.currentPlayer = nextP;
+                    gameState.turnNumber++;
+                    updateToast(`${feedbackMsg} • Turno de ${gameState.players[nextP].name}.`);
+                    renderAll();
+                }
                 return;
             }
 
-            // Verificar condición de fin de partida (sin fichas en atril y bolsa vacía)
-            if (isEnding) {
-                endGame(gameState.currentPlayer);
+            updateToast(feedbackMsg);
+
+            if (player.rack.length === 0 && gameState.bag.length === 0) {
+                endGame(`${player.name} colocó todas sus fichas.`);
                 return;
             }
 
             advanceTurn();
         }
 
-        // ================= 9. INTERCAMBIO DE FICHAS Y PASAR TURNO =================
-        function enterExchangeMode() {
-            if (!isLocalPlayerTurn()) return;
-            if (gameState.bag.length < 7) {
-                playSound('error');
-                updateToast('Debe haber al menos 7 fichas en la bolsa para cambiar.', true);
-                return;
-            }
-            recallTiles();
-            gameState.exchangeMode = true;
-            gameState.exchangeSelectedIndices.clear();
-            document.getElementById('exchange-count').textContent = '0';
-
-            document.getElementById('normal-actions').classList.add('hidden');
-            document.getElementById('btn-play-word').classList.add('hidden');
-            document.getElementById('exchange-actions').classList.remove('hidden');
-            updateToast('Selecciona las fichas de tu atril que deseas cambiar.');
-            renderRack();
-        }
-
-        function cancelExchangeMode() {
-            gameState.exchangeMode = false;
-            gameState.exchangeSelectedIndices.clear();
-            document.getElementById('normal-actions').classList.remove('hidden');
-            document.getElementById('btn-play-word').classList.remove('hidden');
-            document.getElementById('exchange-actions').classList.add('hidden');
-            updateToast('Cambio cancelado.');
-            renderRack();
-        }
-
-        function confirmExchange() {
-            if (!isLocalPlayerTurn()) return;
-            const count = gameState.exchangeSelectedIndices.size;
-            if (count === 0) {
-                playSound('error');
-                updateToast('Selecciona al menos una ficha para intercambiar.', true);
+        // ================= 9. CONTROL DE TURNOS Y FIN DE PARTIDA =================
+        function advanceTurn() {
+            if (gameState.consecutivePasses >= 4) {
+                endGame('Ambos jugadores pasaron turno consecutivamente.');
                 return;
             }
 
-            const playerIdx = gameState.currentPlayer;
-            const player = gameState.players[playerIdx];
-            const returnedTiles = [];
-            const keptTiles = [];
+            gameState.currentPlayer = (gameState.currentPlayer + 1) % 2;
+            gameState.turnNumber++;
+            gameState.selectedRackIndex = null;
+            renderAll();
 
-            player.rack.forEach((tile, idx) => {
-                if (gameState.exchangeSelectedIndices.has(idx)) {
-                    returnedTiles.push(tile);
-                } else {
-                    keptTiles.push(tile);
+            const nextPlayer = gameState.players[gameState.currentPlayer];
+
+            if (nextPlayer.isAI) {
+                updateToast(`${nextPlayer.name} está pensando su jugada...`);
+                setTimeout(executeAIMove, 850);
+            } else if (gameState.mode === 'local') {
+                document.getElementById('handoff-player-name').textContent = nextPlayer.name;
+                openModal('handoff-modal');
+            }
+        }
+
+        function endGame(reason) {
+            gameState.gameOver = true;
+
+            gameState.players.forEach((p, idx) => {
+                const otherIdx = idx === 0 ? 1 : 0;
+                const remainingPoints = p.rack.reduce((sum, t) => sum + (t.points || 0), 0);
+                p.score = Math.max(0, p.score - remainingPoints);
+                if (p.rack.length === 0 && remainingPoints === 0) {
+                    const oppRem = gameState.players[otherIdx].rack.reduce((sum, t) => sum + (t.points || 0), 0);
+                    p.score += oppRem;
                 }
             });
 
-            gameState.consecutivePasses++;
-            addHistoryEntry(player.name, `Cambió ${count} ficha(s)`, 0, false);
-            cancelExchangeMode();
-            playSound('pickup');
-            updateToast(`${player.name} cambió ${count} ficha(s).`);
-
-            if (gameState.mode === 'online' && !gameState.online.isHost) {
-                player.rack = keptTiles;
-                sendPeerMessage({
-                    type: 'REQUEST_EXCHANGE',
-                    returnedTiles
-                });
-                gameState.currentPlayer = 0;
-                gameState.turnNumber++;
-                renderAll();
-                return;
-            }
-
-            // Sacar nuevas fichas primero y luego devolver las viejas a la bolsa
-            const newTiles = drawTiles(count);
-            gameState.bag.push(...returnedTiles);
-            for (let i = gameState.bag.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [gameState.bag[i], gameState.bag[j]] = [gameState.bag[j], gameState.bag[i]];
-            }
-
-            player.rack = [...keptTiles, ...newTiles];
-
-            if (gameState.mode === 'online') {
-                const nextP = playerIdx === 0 ? 1 : 0;
-                const nextTurn = nextP === 0 ? gameState.turnNumber + 1 : gameState.turnNumber;
-                const ended = gameState.consecutivePasses >= 4;
-                if (ended) endGame(-1);
-                else {
-                    gameState.currentPlayer = nextP;
-                    gameState.turnNumber = nextTurn;
-                    renderAll();
-                }
-                sendPeerMessage({
-                    type: 'TURN_PASSED_OR_EXCHANGED',
-                    playerIndex: playerIdx,
-                    actionText: `Cambió ${count} ficha(s)`,
-                    bagCount: gameState.bag.length,
-                    consecutivePasses: gameState.consecutivePasses,
-                    nextPlayer: nextP,
-                    turnNumber: nextTurn,
-                    gameEnded: ended,
-                    scores: [gameState.players[0].score, gameState.players[1].score],
-                    winnerText: document.getElementById('winner-title').textContent,
-                    winnerSub: document.getElementById('winner-subtitle').textContent
-                });
-                return;
-            }
-
-            if (gameState.consecutivePasses >= 4) {
-                endGame(-1);
-                return;
-            }
-            advanceTurn();
-        }
-
-        function passTurn() {
-            if (!isLocalPlayerTurn()) return;
-            recallTiles();
-            const playerIdx = gameState.currentPlayer;
-            const player = gameState.players[playerIdx];
-            gameState.consecutivePasses++;
-            addHistoryEntry(player.name, 'Pasó el turno', 0, false);
-            playSound('pickup');
-            updateToast(`${player.name} pasó su turno.`);
-
-            if (gameState.mode === 'online') {
-                const nextP = playerIdx === 0 ? 1 : 0;
-                const nextTurn = nextP === 0 ? gameState.turnNumber + 1 : gameState.turnNumber;
-                const ended = gameState.consecutivePasses >= 4;
-                if (ended) endGame(-1);
-                else {
-                    gameState.currentPlayer = nextP;
-                    gameState.turnNumber = nextTurn;
-                    renderAll();
-                }
-                sendPeerMessage({
-                    type: 'TURN_PASSED_OR_EXCHANGED',
-                    playerIndex: playerIdx,
-                    actionText: 'Pasó el turno',
-                    bagCount: gameState.bag.length,
-                    consecutivePasses: gameState.consecutivePasses,
-                    nextPlayer: nextP,
-                    turnNumber: nextTurn,
-                    gameEnded: ended,
-                    scores: [gameState.players[0].score, gameState.players[1].score],
-                    winnerText: document.getElementById('winner-title').textContent,
-                    winnerSub: document.getElementById('winner-subtitle').textContent
-                });
-                return;
-            }
-
-            if (gameState.consecutivePasses >= 4) {
-                endGame(-1);
-                return;
-            }
-            advanceTurn();
-        }
-
-        function toggleFreeMode() {
-            gameState.freeMode = !gameState.freeMode;
-            const label = document.getElementById('free-mode-label');
-            const icon = document.getElementById('free-mode-icon');
-            if (gameState.freeMode) {
-                label.textContent = 'Diccionario: Libre';
-                icon.className = 'w-3.5 h-3.5 text-amber-400';
-                updateToast('Modo Libre activado: se aceptará cualquier palabra formada.');
-            } else {
-                label.textContent = 'Diccionario: RAE';
-                icon.className = 'w-3.5 h-3.5 text-emerald-400';
-                updateToast('Validación oficial con la API de la RAE activada.');
-            }
-            if (gameState.mode === 'online' && gameState.online.connected) {
-                sendPeerMessage({ type: 'SYNC_FREE_MODE', freeMode: gameState.freeMode });
-            }
-            updateLivePreview();
-        }
-
-        // ================= 10. GESTIÓN DE TURNOS E INTELIGENCIA ARTIFICIAL =================
-<!-- ... existing code ... -->
-            openModal('gameover-modal');
-        }
-
-        function finalizeOnlineEndGame(scores, winnerText, winnerSub) {
-            gameState.gameOver = true;
-            gameState.players[0].score = scores[0];
-            gameState.players[1].score = scores[1];
             renderAll();
-            playSound('win');
 
-            document.getElementById('final-name-0').textContent = gameState.players[0].name;
-            document.getElementById('final-score-0').textContent = scores[0];
-            document.getElementById('final-name-1').textContent = gameState.players[1].name;
-            document.getElementById('final-score-1').textContent = scores[1];
-            document.getElementById('winner-title').textContent = winnerText;
-            document.getElementById('winner-subtitle').textContent = winnerSub;
+            const p0 = gameState.players[0];
+            const p1 = gameState.players[1];
+            let headline = '¡Empate Técnico!';
+            if (p0.score > p1.score) headline = `¡Gana ${p0.name}!`;
+            else if (p1.score > p0.score) headline = `¡Gana ${p1.name}!`;
+
+            document.getElementById('winner-headline').textContent = headline;
+            document.getElementById('gameover-reason').textContent = reason;
+            document.getElementById('final-name-0').textContent = p0.name;
+            document.getElementById('final-score-0').textContent = p0.score;
+            document.getElementById('final-name-1').textContent = p1.name;
+            document.getElementById('final-score-1').textContent = p1.score;
+
             openModal('gameover-modal');
         }
 
-        function addHistoryEntry(playerName, text, points, isBingo) {
-<!-- ... existing code ... -->
+        function buildOnlineGameOverPayload(reason) {
+            const p0 = gameState.players[0];
+            const p1 = gameState.players[1];
+            const rem0 = p0.rack.reduce((s, t) => s + (t.points || 0), 0);
+            const rem1 = p1.rack.reduce((s, t) => s + (t.points || 0), 0);
+
+            let final0 = Math.max(0, p0.score - rem0);
+            let final1 = Math.max(0, p1.score - rem1);
+            if (p0.rack.length === 0) final0 += rem1;
+            if (p1.rack.length === 0) final1 += rem0;
+
+            return { reason, final0, final1 };
+        }
+
+        function applyRemoteGameOver(payload) {
+            gameState.gameOver = true;
+            gameState.players[0].score = payload.final0;
+            gameState.players[1].score = payload.final1;
+            renderAll();
+
+            const p0 = gameState.players[0];
+            const p1 = gameState.players[1];
+            let headline = '¡Empate Técnico!';
+            if (p0.score > p1.score) headline = `¡Gana ${p0.name}!`;
+            else if (p1.score > p0.score) headline = `¡Gana ${p1.name}!`;
+
+            document.getElementById('winner-headline').textContent = headline;
+            document.getElementById('gameover-reason').textContent = payload.reason;
+            document.getElementById('final-name-0').textContent = p0.name;
+            document.getElementById('final-score-0').textContent = p0.score;
+            document.getElementById('final-name-1').textContent = p1.name;
+            document.getElementById('final-score-1').textContent = p1.score;
+
+            openModal('gameover-modal');
+        }
+
+        // ================= 10. INTELIGENCIA ARTIFICIAL (BOT OPONENTE) =================
+        function executeAIMove() {
+            if (gameState.gameOver) return;
+            const aiPlayer = gameState.players[1];
+            const rack = aiPlayer.rack;
+
+            const anchors = [];
+            if (gameState.isFirstMove) {
+                anchors.push({ r: 7, c: 7, letter: null });
+            } else {
+                for (let r = 0; r < 15; r++) {
+                    for (let c = 0; c < 15; c++) {
+                        if (gameState.board[r][c]) {
+                            anchors.push({ r, c, letter: gameState.board[r][c].assignedLetter || gameState.board[r][c].letter });
+                        }
+                    }
+                }
+            }
+
+            const maxWordLen = gameState.difficulty === 'easy' ? 4 : 7;
+            const candidates = [];
+
+            const canBuildWord = (word, fixedLetter, fixedIndex) => {
+                const neededLetters = [];
+                for (let i = 0; i < word.length; i++) {
+                    if (i === fixedIndex) continue;
+                    neededLetters.push(word[i]);
+                }
+                const usedRackIndices = [];
+                const assignment = [];
+
+                for (const ch of neededLetters) {
+                    let foundIdx = rack.findIndex((t, idx) => !usedRackIndices.includes(idx) && t.letter === ch);
+                    if (foundIdx === -1) {
+                        foundIdx = rack.findIndex((t, idx) => !usedRackIndices.includes(idx) && t.isBlank);
+                    }
+                    if (foundIdx === -1) return null;
+                    usedRackIndices.push(foundIdx);
+                    assignment.push({ rackIdx: foundIdx, char: ch });
+                }
+                return assignment;
+            };
+
+            const dictArray = Array.from(DICTIONARY);
+            for (const word of dictArray) {
+                if (word.length > maxWordLen) continue;
+
+                if (gameState.isFirstMove) {
+                    const assign = canBuildWord(word, null, -1);
+                    if (assign) {
+                        const startC = Math.max(0, 7 - Math.floor(word.length / 2));
+                        if (startC + word.length <= 15) {
+                            const placements = [];
+                            for (let i = 0; i < word.length; i++) {
+                                placements.push({ r: 7, c: startC + i, tile: { ...rack[assign[i].rackIdx], assignedLetter: assign[i].char, isTemp: true }, rackIdx: assign[i].rackIdx });
+                            }
+                            const simBoard = gameState.board.map(row => [...row]);
+                            placements.forEach(p => { simBoard[p.r][p.c] = p.tile; });
+                            const evalRes = evaluateMove(simBoard, placements, true);
+                            if (evalRes.valid && evalRes.words.every(w => DICTIONARY.has(w.word))) {
+                                candidates.push({ placements, evalRes });
+                            }
+                        }
+                    }
+                    if (candidates.length > 35) break;
+                } else {
+                    for (const anchor of anchors) {
+                        for (let i = 0; i < word.length; i++) {
+                            if (word[i] !== anchor.letter) continue;
+                            const assign = canBuildWord(word, anchor.letter, i);
+                            if (!assign) continue;
+
+                            for (const dir of ['H', 'V']) {
+                                const startR = dir === 'V' ? anchor.r - i : anchor.r;
+                                const startC = dir === 'H' ? anchor.c - i : anchor.c;
+                                const endR = dir === 'V' ? startR + word.length - 1 : startR;
+                                const endC = dir === 'H' ? startC + word.length - 1 : startC;
+
+                                if (startR < 0 || startC < 0 || endR >= 15 || endC >= 15) continue;
+
+                                let blocked = false;
+                                let assignPtr = 0;
+                                const placements = [];
+                                const simBoard = gameState.board.map(row => [...row]);
+
+                                for (let k = 0; k < word.length; k++) {
+                                    const rr = dir === 'V' ? startR + k : startR;
+                                    const cc = dir === 'H' ? startC + k : startC;
+                                    if (k === i) continue;
+                                    if (simBoard[rr][cc] !== null) {
+                                        blocked = true;
+                                        break;
+                                    }
+                                    const step = assign[assignPtr++];
+                                    const placedTile = { ...rack[step.rackIdx], assignedLetter: step.char, isTemp: true };
+                                    simBoard[rr][cc] = placedTile;
+                                    placements.push({ r: rr, c: cc, tile: placedTile, rackIdx: step.rackIdx });
+                                }
+
+                                if (blocked || placements.length === 0) continue;
+
+                                const evalRes = evaluateMove(simBoard, placements, false);
+                                if (evalRes.valid && evalRes.words.every(w => DICTIONARY.has(w.word))) {
+                                    candidates.push({ placements, evalRes });
+                                }
+                            }
+                        }
+                    }
+                    if (candidates.length > 60) break;
+                }
+            }
+
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => b.evalRes.totalScore - a.evalRes.totalScore);
+                const chosen = gameState.difficulty === 'easy'
+                    ? candidates[Math.min(candidates.length - 1, Math.floor(Math.random() * Math.min(5, candidates.length)))]
+                    : candidates[0];
+
+                const usedIndices = chosen.placements.map(p => p.rackIdx).sort((a, b) => b - a);
+                usedIndices.forEach(idx => aiPlayer.rack.splice(idx, 1));
+
+                chosen.placements.forEach(p => {
+                    const solid = { ...p.tile, isTemp: false };
+                    gameState.board[p.r][p.c] = solid;
+                });
+
+                gameState.lastPlayedCoords = chosen.placements.map(p => ({ r: p.r, c: p.c }));
+                gameState.isFirstMove = false;
+                gameState.consecutivePasses = 0;
+                aiPlayer.score += chosen.evalRes.totalScore;
+
+                const wordsSummary = chosen.evalRes.words.map(w => w.word).join(', ');
+                addHistoryEntry(aiPlayer.name, wordsSummary, chosen.evalRes.totalScore, chosen.evalRes.isBingo);
+                playSound('score');
+                updateToast(`${aiPlayer.name} jugó ${wordsSummary} (+${chosen.evalRes.totalScore} pts).`);
+
+                aiPlayer.rack.push(...drawTiles(7 - aiPlayer.rack.length));
+
+                if (aiPlayer.rack.length === 0 && gameState.bag.length === 0) {
+                    endGame(`${aiPlayer.name} agotó todas sus fichas.`);
+                    return;
+                }
+
+                advanceTurn();
+            } else {
+                if (gameState.bag.length >= 3) {
+                    const countToSwap = Math.min(4, aiPlayer.rack.length);
+                    const swapped = aiPlayer.rack.splice(0, countToSwap);
+                    aiPlayer.rack.push(...drawTiles(countToSwap));
+                    swapped.forEach(t => { t.assignedLetter = t.isBlank ? '' : t.letter; gameState.bag.push(t); });
+                    gameState.consecutivePasses = 0;
+                    addHistoryEntry(aiPlayer.name, `Cambió ${countToSwap} fichas`, 0);
+                    updateToast(`${aiPlayer.name} no encontró jugada y cambió ${countToSwap} fichas.`);
+                } else {
+                    gameState.consecutivePasses++;
+                    addHistoryEntry(aiPlayer.name, 'Pasó turno', 0);
+                    updateToast(`${aiPlayer.name} pasó su turno.`);
+                }
+                advanceTurn();
+            }
+        }
+
+        // ================= 11. UTILIDADES DE INTERFAZ Y MODALES =================
+        function updateToast(msg, isError = false) {
+            const toast = document.getElementById('status-toast');
+            const text = document.getElementById('status-text');
+            text.textContent = msg;
+            if (isError) {
+                toast.className = 'p-3 rounded-xl bg-rose-950/80 border border-rose-500/60 text-xs sm:text-sm text-rose-100 flex items-center gap-2.5 min-h-[48px]';
+            } else {
+                toast.className = 'p-3 rounded-xl bg-black/40 border border-white/10 text-xs sm:text-sm text-emerald-100 flex items-center gap-2.5 min-h-[48px]';
+            }
+        }
+
+        function addHistoryEntry(playerName, wordsText, points, isBingo = false) {
+            const container = document.getElementById('move-history');
+            if (container.querySelector('p.italic')) {
+                container.innerHTML = '';
+            }
+            const item = document.createElement('div');
+            item.className = 'p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
+            item.innerHTML = `
+                <div class="min-w-0">
+                    <p class="text-[10px] text-emerald-300/75 truncate">${playerName}</p>
+                    <p class="font-bold text-white truncate">${wordsText} ${isBingo ? '⭐' : ''}</p>
+                </div>
+                <span class="font-tile font-bold text-sm ${points > 0 ? 'text-amber-300' : 'text-emerald-400/60'} shrink-0">
+                    ${points > 0 ? '+' + points : '0'}
+                </span>
+            `;
+            container.prepend(item);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
         }
 
-        // Detectar parámetro ?sala=CODIGO en la URL al cargar la página
-        function checkUrlRoomInvitation() {
-            try {
-                const params = new URLSearchParams(window.location.search);
-                const roomParam = params.get('sala');
-                if (roomParam) {
-                    const cleanCode = roomParam.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-                    if (cleanCode.length === 6) {
-                        selectSetupMode('online');
-                        document.getElementById('input-room-code').value = cleanCode;
-                        openModal('setup-modal');
-                    }
-                }
-            } catch (e) {}
+        function populateTileDistribution() {
+            const list = document.getElementById('tile-distribution-list');
+            list.innerHTML = '';
+            TILE_BAG_CONFIG.forEach(t => {
+                const badge = document.createElement('div');
+                badge.className = 'px-2 py-1.5 rounded-lg bg-black/30 border border-white/10 flex items-center justify-between';
+                badge.innerHTML = `
+                    <span class="font-tile font-bold text-amber-200">${t.letter || '★'} <small class="text-emerald-300/70 font-sans">×${t.count}</small></span>
+                    <span class="text-[10px] text-amber-400 font-bold">${t.points}p</span>
+                `;
+                list.appendChild(badge);
+            });
         }
 
-        // Inicializar tablero vacío de fondo y revisar invitación por URL al cargar
-        renderBoard();
-        checkUrlRoomInvitation();
+        // Arrancar iconos, tabla de distribución e iniciar partida por defecto
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            populateTileDistribution();
+            startNewGame();
+
+            // Detectar si el usuario entró mediante un enlace de invitación (?sala=CODIGO)
+            const params = new URLSearchParams(window.location.search);
+            const inviteCode = params.get('sala');
+            if (inviteCode && inviteCode.trim().length === 6) {
+                selectSetupMode('online');
+                document.getElementById('input-room-code').value = inviteCode.trim().toUpperCase();
+                openModal('setup-modal');
+            } else {
+                openModal('setup-modal');
+            }
+        });
     </script>
 </body>
 </html>
